@@ -171,7 +171,7 @@
      move-result p1
  
 -    if-nez p1, :cond_b2
-+    if-nez p1, :cond_b1
++    if-eqz p1, :cond_b1
 +
 +    :cond_projectui_custom
 +    invoke-interface {p0}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->getSigningDetails()Landroid/content/pm/SigningDetails;
