@@ -83,14 +83,29 @@ mv "$HELPER_JAR.tmp" "$HELPER_JAR"
 
 # Preload shim that disables bionic heap pointer tagging before HotSpot starts.
 JRE_UNTAG_SO="$OUT/jre_untag.so"
+compile_untag() {
+    "$@" -nostdlib -fPIC -shared \
+        -Wl,--build-id=none -Wl,-s -Wl,-soname,libprojectui-jre-untag.so \
+        -o "$JRE_UNTAG_SO.tmp" "$ROOT/helper/jre_untag.c"
+}
+rm -f "$JRE_UNTAG_SO.tmp"
 if command -v clang >/dev/null 2>&1; then
-    clang --target=aarch64-linux-gnu -nostdlib -fPIC -shared \
-        -Wl,--build-id=none -Wl,-s -Wl,-soname,libprojectui-jre-untag.so \
-        -o "$JRE_UNTAG_SO.tmp" "$ROOT/helper/jre_untag.c"
+    if compile_untag clang --target=aarch64-linux-gnu 2>/dev/null; then
+        :
+    elif compile_untag clang --target=aarch64-linux-gnu -fuse-ld=lld 2>/dev/null; then
+        :
+    elif command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 && \
+         compile_untag aarch64-linux-gnu-gcc 2>/dev/null; then
+        :
+    else
+        rm -f "$JRE_UNTAG_SO.tmp"
+        die "clang cannot link aarch64 shared object; install lld or binutils-aarch64-linux-gnu"
+    fi
 elif command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
-    aarch64-linux-gnu-gcc -nostdlib -fPIC -shared \
-        -Wl,--build-id=none -Wl,-s -Wl,-soname,libprojectui-jre-untag.so \
-        -o "$JRE_UNTAG_SO.tmp" "$ROOT/helper/jre_untag.c"
+    compile_untag aarch64-linux-gnu-gcc || {
+        rm -f "$JRE_UNTAG_SO.tmp"
+        die "failed to build helper/jre_untag.c with aarch64-linux-gnu-gcc"
+    }
 else
     die "need clang or aarch64-linux-gnu-gcc to build helper/jre_untag.c"
 fi
