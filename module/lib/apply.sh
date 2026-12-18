@@ -76,8 +76,20 @@ apply_patch_file() {
         PATCH_FLAGS_DETECTED=1
     fi
 
+    ap_in_patch=$ap_patch
+    ap_tmp_patch=""
+    if [ -n "$BUSYBOX" ] && grep -q '^\\ No newline at end of file$' "$ap_patch"; then
+        ap_tmp_patch="$WORKSPACE/plan/.busybox-patch.$$"
+        if ! awk '!/^\\ No newline at end of file$/' "$ap_patch" > "$ap_tmp_patch"; then
+            rm -f "$ap_tmp_patch"
+            set_error "$ap_stage" "cannot prepare BusyBox patch for $(basename -- "$ap_patch")"
+            return 1
+        fi
+        ap_in_patch=$ap_tmp_patch
+    fi
+
     if [ -n "$BUSYBOX" ]; then
-        run_tool "$ap_stage-dry" sh -c 'cd "$1" || exit 125; bb=$2; shift 2; exec "$bb" patch "$@"' sh "$ap_dir" "$BUSYBOX" -p1 $PATCH_BATCH_OPT --dry-run -i "$ap_patch"
+        run_tool "$ap_stage-dry" sh -c 'cd "$1" || exit 125; bb=$2; shift 2; exec "$bb" patch "$@"' sh "$ap_dir" "$BUSYBOX" -p1 $PATCH_BATCH_OPT --dry-run -i "$ap_in_patch"
         ap_dry_rc=$?
     else
         run_tool "$ap_stage-dry" sh -c 'cd "$1" || exit 125; shift; exec "$@"' sh "$ap_dir" \
@@ -99,11 +111,12 @@ apply_patch_file() {
         LAST_CONFLICT_LOCATION=$(sanitize_line "$LAST_CONFLICT_LOCATION")
         set_error "$ap_stage" "patch $(basename -- "$ap_patch") did not apply: $LAST_CONFLICT_LOCATION" \
             "${LAST_ERROR_COMMAND:-patch}" "${LAST_ERROR_EXIT:-1}" "${LAST_ERROR_OUTPUT_FILE:-$ap_drylog}"
+        [ -z "$ap_tmp_patch" ] || rm -f "$ap_tmp_patch"
         return 1
     fi
 
     if [ -n "$BUSYBOX" ]; then
-        run_tool "$ap_stage" sh -c 'cd "$1" || exit 125; bb=$2; shift 2; exec "$bb" patch "$@"' sh "$ap_dir" "$BUSYBOX" -p1 $PATCH_BATCH_OPT -i "$ap_patch"
+        run_tool "$ap_stage" sh -c 'cd "$1" || exit 125; bb=$2; shift 2; exec "$bb" patch "$@"' sh "$ap_dir" "$BUSYBOX" -p1 $PATCH_BATCH_OPT -i "$ap_in_patch"
         ap_rc=$?
     else
         run_tool "$ap_stage" sh -c 'cd "$1" || exit 125; shift; exec "$@"' sh "$ap_dir" \
@@ -116,8 +129,10 @@ apply_patch_file() {
         LAST_CONFLICT_LOCATION=$(sanitize_line "$LAST_CONFLICT_LOCATION")
         set_error "$ap_stage" "patch $(basename -- "$ap_patch") did not apply: $LAST_CONFLICT_LOCATION" \
             "${LAST_ERROR_COMMAND:-patch}" "${LAST_ERROR_EXIT:-1}" "${LAST_ERROR_OUTPUT_FILE:-}"
+        [ -z "$ap_tmp_patch" ] || rm -f "$ap_tmp_patch"
         return 1
     fi
+    [ -z "$ap_tmp_patch" ] || rm -f "$ap_tmp_patch"
     patch_touched_paths "$ap_patch" >> "$ap_touched"
     return 0
 }
