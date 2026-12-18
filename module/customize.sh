@@ -180,7 +180,7 @@ run_install() {
     fi
 
     ws_base=${TMPDIR:-/data/local/tmp}
-    if ! workspace_check_free "$ws_base" "${PROJECTUI_MIN_FREE_MB:-3072}"; then
+    if ! workspace_check_free "$ws_base" "${PROJECTUI_MIN_FREE_MB:-2048}"; then
         return 1
     fi
     if ! workspace_init; then

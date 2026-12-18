@@ -25,7 +25,7 @@ Device install:
 - Samsung arm64 device running One UI (non-Samsung, non-arm64, missing One UI, or missing metamodule devices abort before changes).
 - KernelSU with an active system-mounting metamodule (`/data/adb/metamodule` must resolve to an enabled module with `module.prop`).
 - Stock target fingerprint matching a profile in the selected patch set. v1 matches SM-A556E on One UI 9.
-- About 3 GB free space under `$TMPDIR` during install.
+- About 2 GB free space under `$TMPDIR` during install (the workspace peaks around 1.4 GB; KernelSU's `/dev/tmp` tmpfs has about 2.8 GB on the 8 GB reference device).
 - Offline install; the runtime and patch engine are inside the module zip.
 
 Host build/validation:

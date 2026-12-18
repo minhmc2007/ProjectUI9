@@ -41,6 +41,8 @@ set_error() {
     # stage, reason, optional command/exit/output file
     LAST_ERROR_STAGE=$1
     LAST_ERROR_REASON=$(sanitize_line "$2")
+    FAILURE_STAGE=$1
+    FAILURE_REASON=$LAST_ERROR_REASON
     if [ "$#" -ge 3 ]; then FAIL_COMMAND=$3; fi
     if [ "$#" -ge 4 ]; then FAIL_EXIT=$4; fi
     if [ "$#" -ge 5 ]; then FAIL_OUTPUT_FILE=$5; fi

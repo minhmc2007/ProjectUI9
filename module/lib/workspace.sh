@@ -5,9 +5,9 @@ INSTALL_TRACE=""
 
 workspace_check_free() {
     wcf_path=$1
-    wcf_min_mb=${2:-${PROJECTUI_MIN_FREE_MB:-3072}}
+    wcf_min_mb=${2:-${PROJECTUI_MIN_FREE_MB:-2048}}
     case "$wcf_min_mb" in
-        ''|*[!0-9]*) wcf_min_mb=3072 ;;
+        ''|*[!0-9]*) wcf_min_mb=2048 ;;
     esac
     if [ ! -d "$wcf_path" ]; then
         set_error workspace "workspace base directory does not exist: $wcf_path"

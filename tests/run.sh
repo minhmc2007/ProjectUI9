@@ -53,6 +53,10 @@ INSTALL_TRACE=""
 LOCK="$ROOT/toolchain.lock"
 CONTRACT=$(awk -F= '$1 == "contract" { sub(/^[^=]*=/, ""); print; exit }' "$LOCK")
 
+set_error log-test "sample failure"
+check "set_error records failure stage" [ "$FAILURE_STAGE" = "log-test" ]
+check "set_error records failure reason" [ "$FAILURE_REASON" = "sample failure" ]
+
 # Manifest parsing and selection.
 out=$(manifest_get "$ROOT/tests/manifest/valid/patchset-a/manifest.conf" patchset id)
 check "manifest_get reads patchset id" [ "$out" = "patchset-a" ]
