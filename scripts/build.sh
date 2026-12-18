@@ -82,7 +82,11 @@ sed -e "s/@PROJECT_VERSION@/$VERSION/g" -e "s/@VERSION_CODE@/$VERSION_CODE/g" \
     "$ROOT/module/module.prop.in" > "$stage/module.prop"
 grep -q '^author=Minhmc2077$' "$stage/module.prop" || die "module.prop author must be Minhmc2077"
 grep -q "^version=$VERSION$" "$stage/module.prop" || die "module.prop version generation failed"
-printf 'ro.projectui.version=%s\n' "$VERSION" > "$stage/system.prop"
+{
+    printf 'ro.projectui.version=%s\n' "$VERSION"
+    printf 'ro.surface_flinger.supports_background_blur=1\n'
+    printf 'persist.sys.sf.disable_blurs=0\n'
+} > "$stage/system.prop"
 
 cp "$ROOT/module/customize.sh" "$stage/customize.sh"
 cp "$ROOT/module/lib/"*.sh "$stage/lib/"

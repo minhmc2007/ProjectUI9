@@ -10,9 +10,10 @@ The v1 patch set (`oneui9`) targets the reference SM-A556E One UI 9 firmware pro
 
 | Target | Kind | Change |
 |--------|------|--------|
-| `floating-feature` | XML | Changes `SEC_FLOATING_FEATURE_LAUNCHER_CONFIG_ANIMATION_TYPE` from `LowEnd` to `HighEnd`. |
+| `floating-feature` | XML | Changes `SEC_FLOATING_FEATURE_LAUNCHER_CONFIG_ANIMATION_TYPE` from `LowEnd` to `HighEnd` and applies the live blur/AOD/3D transition floating-feature settings. |
 | `settings-about` | APK (smali) | Adds a `ProjectUI Version` preference to Settings > About software information. The value is read at runtime from `ro.projectui.version`; no version literal is stored in the patch. |
 | `framework-signature` | JAR (DEX) | Allows the custom platform signature in `services.jar` so patched APKs are accepted by the framework. Modeled on [UN1CA](https://github.com/UN1CA/UN1CA) commit `161575434a3c32c81b32531839458f87f623bc5f`, based on EverestOS-AOSP `frameworks_base` commit `9d302efb52770dfb85e19c51ad31f781c7844ca3`. The embedded certificate is the non-secret `keys/testkey.der`. |
+| `liveblur-surfaceflinger`, `liveblur-libandroid-runtime`, `liveblur-libgui`, `liveblur-libui` | file | Replaces the SurfaceFlinger and runtime binaries with the committed live blur payloads; `system.prop` enables background blur. |
 
 The About screen section is added alongside the stock fields and preserves them. The ProjectUI version is single-sourced from `PROJECT_VERSION := 9` in the root `Makefile`. The build generates `module.prop` (`version=9`) and `system.prop` (`ro.projectui.version=9`); changing the Makefile and rebuilding updates the displayed version without editing any `.patch`.
 
@@ -119,5 +120,6 @@ Generated files under `build/` (including validation pulls) are ignored.
 ## Credits
 
 - Framework signature bypass: UN1CA commit `161575434a3c32c81b32531839458f87f623bc5f` and EverestOS-AOSP `frameworks_base` commit `9d302efb52770dfb85e19c51ad31f781c7844ca3`.
+- Live blur binaries and floating-feature settings: `s_series_anim_blur_a55` (HazyxLeaf).
 - arm64 JDK 8 runtime: `Project-crafting/openjdk-android-hostcraft`.
 - Apktool, smali/baksmali (`google/smali`), and uber-apk-signer.
