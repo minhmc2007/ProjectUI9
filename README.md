@@ -1,6 +1,6 @@
 # One UI Port Patcher (ProjectUI)
 
-ProjectUI is a KernelSU systemless module that patches existing One UI stock files at flash time. It does not build or ship an AOSP ROM and it does not bundle Samsung APKs, JARs, DEX files, or framework resources. Every change is a unified-diff `.patch` applied to files decoded from the device itself.
+ProjectUI is a KernelSU systemless module that patches existing One UI stock files at flash time. It does not build or ship an AOSP ROM and it does not bundle Samsung APKs, JARs, DEX files, or framework resources. Patched targets use unified-diff `.patch` files applied to files decoded from the device itself; binary replacements use a committed source file with `kind=file`.
 
 Author: `Minhmc2077`
 
@@ -50,7 +50,7 @@ make build
 - Java helper `helper.jar` built from `helper/Repack.java` and `helper/SplitDex.java`.
 - `jre_untag.so`, an arm64 preload shim built from `helper/jre_untag.c`.
 
-The build output is `build/dist/projectui-9.zip`. It contains only `module.prop`, `system.prop`, `customize.sh`, `lib/`, `patches/`, and `tools/`; it never contains `system/` or vendor files. The zip must stay at or below 60 MB and is reproducible byte-for-byte from the same source revision and `toolchain.lock`. `scripts/build.sh` also verifies that the framework patch embeds `keys/testkey.der` and that `module.prop` uses author `Minhmc2077`.
+The build output is `build/dist/projectui-9.zip`. It contains only `module.prop`, `system.prop`, `customize.sh`, `lib/`, `patches/`, and `tools/`; it never contains `system/` or vendor files. The zip is reproducible byte-for-byte from the same source revision and `toolchain.lock`. `scripts/build.sh` also verifies that the framework patch embeds `keys/testkey.der` and that `module.prop` uses author `Minhmc2077`.
 
 CI builds on x86_64 Linux via `.github/workflows/build.yml`; do not run the full build on a low-memory phone.
 
@@ -71,7 +71,7 @@ On failure, a reportable log is written to `/storage/emulated/0/Download/project
 - The JRE 8 build crashes on Android bionic because heap pointers are tagged with `0xB4`; `helper/jre_untag.c` interposes `JLI_Launch` and calls `mallopt(-204, 0)` before forwarding to the real JVM entry. `module/lib/toolchain.sh` generates a `java` wrapper that sets `LD_PRELOAD`/`LD_LIBRARY_PATH` accordingly.
 - Device firmware has no `aapt2`, so `apktool b` cannot run on the phone. APK targets are decoded with the device Samsung framework resources, patched in smali, and rebuilt by reassembling changed `smali*` directories into DEX with `smali`, repacking a copy of the stock APK with `helper.jar` (`Repack`, deterministic timestamps, STORED alignment, old signatures stripped), and signing with `uber-apk-signer` using the committed `keys/testkey.jks`.
 - JAR targets are DEX-only. `services.jar` contains concatenated DEX 041 containers; `helper/SplitDex.java` counts the images and baksmali part selectors decode them into `smali`, `smali_classes2`, etc. Changed directories are reassembled into DEX 040 `classes*.dex` entries and repacked into a copy of the stock JAR.
-- Resource-changing APK patches are not supported on device without `aapt2`; the rebuild path fails clearly if a patch touches unsupported resource files.
+- Raw file targets (`kind=file`) are not patched or rebuilt. The manifest names a committed `source=` payload and optional `mode=` permission, and install copies that file into `$MODPATH/system` at the target path (magic-mounted by KernelSU).
 
 ## Signing key
 
@@ -98,7 +98,7 @@ module/
   module.prop.in         # generated module.prop template
   customize.sh           # KernelSU installer entry
   lib/                   # shared shell engine (preflight, stock, manifest, decode, apply, rebuild, stage)
-  patches/oneui9/        # manifest.conf + data-only .patch files
+  patches/oneui9/        # manifest.conf, .patch files, and committed kind=file payloads
 scripts/
   toolchain.sh           # fetch/verify toolchain, build helper + smali/baksmali
   build.sh               # stage payload and deterministic zip

@@ -43,10 +43,20 @@ stage_prepare() {
             return 1
         }
         if ! cp "$sp_out" "$sp_dest"; then
-            set_error stage "failed to stage rebuilt file for $sp_target"
+            set_error stage "failed to stage output for $sp_target"
             return 1
         fi
-        chmod 644 "$sp_dest" 2>/dev/null || true
+        sp_mode=644
+        if [ -f "$sp_plan_dir/$sp_id.mode" ]; then
+            sp_mode=$(cat "$sp_plan_dir/$sp_id.mode")
+            case "$sp_mode" in
+                ''|*[!0-7]*) set_error stage "invalid mode for target $sp_id: $sp_mode"; return 1 ;;
+            esac
+        fi
+        chmod "$sp_mode" "$sp_dest" 2>/dev/null || {
+            set_error stage "failed to set mode $sp_mode for $sp_target"
+            return 1
+        }
         if [ -f "$sp_removes" ]; then
             while IFS= read -r sp_rm; do
                 [ -n "$sp_rm" ] || continue
@@ -99,6 +109,5 @@ stage_commit() {
         return 1
     fi
     find "$sc_module/system" -type d -exec chmod 755 {} + 2>/dev/null || true
-    find "$sc_module/system" -type f -exec chmod 644 {} + 2>/dev/null || true
     return 0
 }

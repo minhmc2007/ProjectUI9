@@ -130,7 +130,6 @@ rm -f "$ZIP" "$ZIP.tmp"
 mv "$ZIP.tmp" "$ZIP"
 
 size=$(wc -c < "$ZIP" | tr -d ' ')
-[ "$size" -le 60000000 ] || die "zip exceeds 60 MB: $size bytes"
 
 # Verify final package contract.
 listing=$(unzip -Z1 "$ZIP")

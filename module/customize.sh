@@ -134,42 +134,64 @@ process_target() {
         return 1
     fi
 
-    if ! decode_target "$pt_id-decode" "$pt_kind" "$pt_stock" "$pt_work/decoded" "$WORKSPACE/framework"; then
-        LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
-        pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
-        return 1
-    fi
-
-    : > "$pt_work/touched"
-    manifest_values "$pt_manifest" "target $pt_id" patch > "$pt_work/patches" 2>/dev/null || true
-    if [ ! -s "$pt_work/patches" ]; then
-        set_error "apply-$pt_id" "target $pt_id has no patches in manifest"
-        return 1
-    fi
-    pt_idx=0
-    while IFS= read -r pt_rel; do
-        [ -n "$pt_rel" ] || continue
-        pt_idx=$((pt_idx + 1))
-        if ! apply_patch_file "$pt_id-apply-$pt_idx" "$pt_work/decoded" "$pt_patchset_dir/$pt_rel" "$pt_work/touched"; then
+    pt_out="$pt_work/out/$pt_base"
+    if [ "$pt_kind" = "file" ]; then
+        pt_source=$(manifest_get "$pt_manifest" "target $pt_id" source)
+        pt_mode=$(manifest_get "$pt_manifest" "target $pt_id" mode)
+        [ -n "$pt_mode" ] || pt_mode=644
+        mkdir -p "$pt_work/out"
+        if ! run_tool "$pt_id-source" cp "$pt_patchset_dir/$pt_source" "$pt_out"; then
             LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
             pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
             return 1
         fi
-    done < "$pt_work/patches"
+        chmod "$pt_mode" "$pt_out" 2>/dev/null || true
+    else
+        if ! decode_target "$pt_id-decode" "$pt_kind" "$pt_stock" "$pt_work/decoded" "$WORKSPACE/framework"; then
+            LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
+            pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
+            return 1
+        fi
 
-    pt_out="$pt_work/out/$pt_base"
-    if ! rebuild_target "$pt_id-rebuild" "$pt_kind" "$pt_stock" "$pt_work/decoded" "$pt_work/touched" "$pt_out"; then
-        LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
-        pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
-        return 1
+        : > "$pt_work/touched"
+        manifest_values "$pt_manifest" "target $pt_id" patch > "$pt_work/patches" 2>/dev/null || true
+        if [ ! -s "$pt_work/patches" ]; then
+            set_error "apply-$pt_id" "target $pt_id has no patches in manifest"
+            return 1
+        fi
+        pt_idx=0
+        while IFS= read -r pt_rel; do
+            [ -n "$pt_rel" ] || continue
+            pt_idx=$((pt_idx + 1))
+            if ! apply_patch_file "$pt_id-apply-$pt_idx" "$pt_work/decoded" "$pt_patchset_dir/$pt_rel" "$pt_work/touched"; then
+                LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
+                pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
+                return 1
+            fi
+        done < "$pt_work/patches"
+
+        if ! rebuild_target "$pt_id-rebuild" "$pt_kind" "$pt_stock" "$pt_work/decoded" "$pt_work/touched" "$pt_out"; then
+            LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
+            pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
+            return 1
+        fi
     fi
 
     mkdir -p "$WORKSPACE/plan/stage"
     printf '%s\n' "$pt_path" > "$WORKSPACE/plan/stage/$pt_id.path"
     printf '%s\n' "$pt_out" > "$WORKSPACE/plan/stage/$pt_id.output"
+    if [ "$pt_kind" = "file" ]; then
+        pt_mode=$(manifest_get "$pt_manifest" "target $pt_id" mode)
+        [ -n "$pt_mode" ] || pt_mode=644
+        printf '%s\n' "$pt_mode" > "$WORKSPACE/plan/stage/$pt_id.mode"
+    fi
     manifest_values "$pt_manifest" "target $pt_id" remove > "$WORKSPACE/plan/stage/$pt_id.removes" 2>/dev/null || true
     pu_log "target: PASS $pt_id ($pt_kind)"
-    ui_msg "- Patched: $pt_id"
+    if [ "$pt_kind" = "file" ]; then
+        ui_msg "- Mounted: $pt_id"
+    else
+        ui_msg "- Patched: $pt_id"
+    fi
     return 0
 }
 

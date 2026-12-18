@@ -169,31 +169,73 @@ manifest_runtime_check() {
     for mrc_t in $mrc_targets; do
         mrc_kind=$(manifest_get "$mrc_manifest" "target $mrc_t" kind)
         case "$mrc_kind" in
-            xml|apk|jar) ;;
+            xml|apk|jar|file) ;;
             *) set_error manifest "manifest $mrc_manifest target $mrc_t has invalid kind '${mrc_kind:-empty}'"; return 1 ;;
         esac
         mrc_path=$(manifest_get "$mrc_manifest" "target $mrc_t" path)
         safe_abs_path "$mrc_path" || { set_error manifest "manifest $mrc_manifest target $mrc_t has invalid path '$mrc_path'"; return 1; }
-        manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"
-        if [ ! -s "$WORKSPACE/plan/.patches.$$" ]; then
+        if [ "$mrc_kind" = "file" ]; then
+            mrc_source=$(manifest_get "$mrc_manifest" "target $mrc_t" source)
+            if ! safe_rel_path "$mrc_source" || [ "${mrc_source%.patch}" != "$mrc_source" ]; then
+                set_error manifest "manifest $mrc_manifest target $mrc_t has invalid source path '$mrc_source'"
+                return 1
+            fi
+            if [ ! -f "$mrc_dir/$mrc_source" ]; then
+                set_error manifest "manifest $mrc_manifest target $mrc_t references missing source '$mrc_source'"
+                return 1
+            fi
+            mrc_mode=$(manifest_get "$mrc_manifest" "target $mrc_t" mode)
+            if [ -n "$mrc_mode" ]; then
+                case "$mrc_mode" in
+                    *[!0-7]*) mrc_mode_bad=1 ;;
+                    *)
+                        case "${#mrc_mode}" in
+                            3) mrc_mode_bad=0 ;;
+                            4) case "$mrc_mode" in 0*) mrc_mode_bad=0 ;; *) mrc_mode_bad=1 ;; esac ;;
+                            *) mrc_mode_bad=1 ;;
+                        esac
+                        ;;
+                esac
+                if [ "$mrc_mode_bad" != 0 ]; then
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has invalid mode '$mrc_mode'"
+                    return 1
+                fi
+            fi
+            manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"
+            if [ -s "$WORKSPACE/plan/.patches.$$" ]; then
+                rm -f "$WORKSPACE/plan/.patches.$$"
+                set_error manifest "manifest $mrc_manifest file target $mrc_t must not list patch"
+                return 1
+            fi
             rm -f "$WORKSPACE/plan/.patches.$$"
-            set_error manifest "manifest $mrc_manifest target $mrc_t has no patch"
-            return 1
+        else
+            mrc_source=$(manifest_get "$mrc_manifest" "target $mrc_t" source)
+            mrc_mode=$(manifest_get "$mrc_manifest" "target $mrc_t" mode)
+            if [ -n "$mrc_source" ] || [ -n "$mrc_mode" ]; then
+                set_error manifest "manifest $mrc_manifest target $mrc_t allows source/mode only for kind=file"
+                return 1
+            fi
+            manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"
+            if [ ! -s "$WORKSPACE/plan/.patches.$$" ]; then
+                rm -f "$WORKSPACE/plan/.patches.$$"
+                set_error manifest "manifest $mrc_manifest target $mrc_t has no patch"
+                return 1
+            fi
+            while IFS= read -r mrc_rel; do
+                [ -n "$mrc_rel" ] || continue
+                if ! safe_rel_path "$mrc_rel" || [ "${mrc_rel%.patch}" = "$mrc_rel" ]; then
+                    rm -f "$WORKSPACE/plan/.patches.$$"
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has invalid patch path '$mrc_rel'"
+                    return 1
+                fi
+                if [ ! -f "$mrc_dir/$mrc_rel" ]; then
+                    rm -f "$WORKSPACE/plan/.patches.$$"
+                    set_error manifest "manifest $mrc_manifest target $mrc_t references missing patch '$mrc_rel'"
+                    return 1
+                fi
+            done < "$WORKSPACE/plan/.patches.$$"
+            rm -f "$WORKSPACE/plan/.patches.$$"
         fi
-        while IFS= read -r mrc_rel; do
-            [ -n "$mrc_rel" ] || continue
-            if ! safe_rel_path "$mrc_rel" || [ "${mrc_rel%.patch}" = "$mrc_rel" ]; then
-                rm -f "$WORKSPACE/plan/.patches.$$"
-                set_error manifest "manifest $mrc_manifest target $mrc_t has invalid patch path '$mrc_rel'"
-                return 1
-            fi
-            if [ ! -f "$mrc_dir/$mrc_rel" ]; then
-                rm -f "$WORKSPACE/plan/.patches.$$"
-                set_error manifest "manifest $mrc_manifest target $mrc_t references missing patch '$mrc_rel'"
-                return 1
-            fi
-        done < "$WORKSPACE/plan/.patches.$$"
-        rm -f "$WORKSPACE/plan/.patches.$$"
 
         manifest_values "$mrc_manifest" "target $mrc_t" remove > "$WORKSPACE/plan/.removes.$$"
         while IFS= read -r mrc_rm; do

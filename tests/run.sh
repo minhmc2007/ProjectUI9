@@ -68,7 +68,7 @@ out=$(manifest_sections "$ROOT/tests/manifest/valid/patchset-a/manifest.conf" pr
 check "manifest_sections lists profiles" [ "$out" = "fixture-profile" ]
 
 out=$(manifest_sections "$ROOT/tests/manifest/valid/patchset-a/manifest.conf" target)
-check "manifest_sections lists targets" [ "$out" = "fixture-target" ]
+check_contains "manifest_sections lists targets" "$out" "fixture-target"
 
 out=$(manifest_profile_matches "$ROOT/tests/manifest/valid/patchset-a/manifest.conf" \
     SM-TEST arm64 9 test/fixture/fp)
@@ -94,6 +94,7 @@ else
 fi
 out_targets=$(cat "$out.targets" 2>/dev/null || true)
 check_contains "selected target enumerated" "$out_targets" "|fixture-target|/system/etc/fixture.xml|patchset-a"
+check_contains "file target enumerated" "$out_targets" "|fixture-file|/system/bin/fixture|patchset-a"
 if printf '%s' "$out_targets" | grep -q 'other-target'; then
     bad "target from unselected patch set excluded"
 else

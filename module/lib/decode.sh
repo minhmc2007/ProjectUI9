@@ -95,6 +95,8 @@ decode_target() {
         jar)
             decode_jar "$dt_stage" "$dt_stock" "$dt_dir"
             ;;
+        file)
+            ;;
         *)
             set_error "$dt_stage" "unsupported target kind: $dt_kind"
             return 1

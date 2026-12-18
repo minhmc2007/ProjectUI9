@@ -117,7 +117,7 @@ for manifest in $manifests; do
                     seen[k] = val
                     t_sha[sid SUBSEP pid] = val
                     t_sha_count[sid]++
-                } else if (key == "kind" || key == "path") {
+                } else if (key == "kind" || key == "path" || key == "source" || key == "mode") {
                     if (k in seen) fail("duplicate key " key " in target " sid)
                     seen[k] = val
                 } else {
@@ -151,17 +151,31 @@ for manifest in $manifests; do
                 tid = target_ids[i]
                 kind = seen["target:" tid ":kind"]
                 path = seen["target:" tid ":path"]
-                if (kind != "xml" && kind != "apk" && kind != "jar") fail("target " tid " has invalid kind: " kind)
+                if (kind != "xml" && kind != "apk" && kind != "jar" && kind != "file")
+                    fail("target " tid " has invalid kind: " kind)
                 if (seen["target:" tid ":path"] == "") fail("target " tid " missing path")
                 else if (!check_abs_path(path)) fail("target " tid " has invalid path: " path)
                 else if (path in target_path_seen) fail("duplicate target path: " path)
                 else target_path_seen[path] = tid
-                if (t_patch_count[tid] == 0) fail("target " tid " has no patch")
-                for (p = 1; p <= t_patch_count[tid]; p++) {
-                    pv = t_patch[tid SUBSEP p]
-                    if (!check_rel_path(pv) || pv !~ /\.patch$/) fail("target " tid " has invalid patch path: " pv)
-                    else if ((tid SUBSEP pv) in patch_dup) fail("target " tid " lists duplicate patch: " pv)
-                    else patch_dup[tid SUBSEP pv] = 1
+                if (kind == "file") {
+                    src = seen["target:" tid ":source"]
+                    if (src == "") fail("file target " tid " missing source")
+                    else if (!check_rel_path(src) || src ~ /\.patch$/)
+                        fail("file target " tid " has invalid source path: " src)
+                    mode = seen["target:" tid ":mode"]
+                    if (mode != "" && mode !~ /^[0-7][0-7][0-7]$/ && mode !~ /^0[0-7][0-7][0-7]$/)
+                        fail("file target " tid " has invalid mode: " mode)
+                    if (t_patch_count[tid] > 0) fail("file target " tid " must not list patch")
+                } else {
+                    if (("target:" tid ":source") in seen) fail("target " tid " source is only valid for kind=file")
+                    if (("target:" tid ":mode") in seen) fail("target " tid " mode is only valid for kind=file")
+                    if (t_patch_count[tid] == 0) fail("target " tid " has no patch")
+                    for (p = 1; p <= t_patch_count[tid]; p++) {
+                        pv = t_patch[tid SUBSEP p]
+                        if (!check_rel_path(pv) || pv !~ /\.patch$/) fail("target " tid " has invalid patch path: " pv)
+                        else if ((tid SUBSEP pv) in patch_dup) fail("target " tid " lists duplicate patch: " pv)
+                        else patch_dup[tid SUBSEP pv] = 1
+                    }
                 }
                 for (r = 1; r <= t_remove_count[tid]; r++) {
                     rv = t_remove[tid SUBSEP r]
@@ -205,6 +219,27 @@ for manifest in $manifests; do
         esac
         if [ ! -f "$patchset_dir/$rel" ]; then
             echo "lint: $manifest: missing patch file: $rel" >&2
+            exit 3
+        fi
+    done || status=1
+
+    awk '
+        /^[ \t]*#/ || /^[ \t]*$/ { next }
+        /^\[/ { in_target = ($0 ~ /^\[target /); next }
+        in_target && /^source=/ {
+            sub(/^source=/, "")
+            sub(/\r$/, "")
+            print
+        }
+    ' "$manifest" | while IFS= read -r rel; do
+        case "$rel" in
+            /*|../*|*/../*|*/..|..) echo "lint: $manifest: source path escapes patch set: $rel" >&2; exit 3 ;;
+        esac
+        case "$rel" in
+            *.patch) echo "lint: $manifest: source must not be a .patch file: $rel" >&2; exit 3 ;;
+        esac
+        if [ ! -f "$patchset_dir/$rel" ]; then
+            echo "lint: $manifest: missing source file: $rel" >&2
             exit 3
         fi
     done || status=1

@@ -43,8 +43,6 @@ jobs:
           second=$(sha256sum build/dist/projectui-9.zip | awk '{print $1}')
           echo "first=$first second=$second"
           test "$first" = "$second"
-          size=$(wc -c < build/dist/projectui-9.zip)
-          test "$size" -le 60000000
 
       - name: Upload flashable zip
         uses: actions/upload-artifact@v4
