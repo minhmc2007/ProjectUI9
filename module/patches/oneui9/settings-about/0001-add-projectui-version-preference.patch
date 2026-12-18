@@ -1,5 +1,6 @@
 # One UI Port Patcher: add ProjectUI Version preference to About software information.
 # Reads ro.projectui.version from system.prop; no version literal in this patch.
+# The title uses stock SecSettings string 0x7f153c3c ("version %1$s") for translations.
 --- a/smali_classes3/com/samsung/android/settings/deviceinfo/softwareinfo/SoftwareInfoSettings.smali
 +++ b/smali_classes3/com/samsung/android/settings/deviceinfo/softwareinfo/SoftwareInfoSettings.smali
 @@ -245,6 +245,8 @@
@@ -11,13 +12,13 @@
      invoke-virtual {p0}, Lcom/android/settings/core/InstrumentedPreferenceFragment;->getPrefContext()Landroid/content/Context;
  
      move-result-object v0
-@@ -325,3 +327,54 @@
+@@ -325,3 +327,102 @@
      :cond_0
      return-void
  .end method
 +
 +.method public final addProjectUiVersionPreference()V
-+    .locals 3
++    .locals 6
 +
 +    invoke-virtual {p0}, Landroidx/preference/PreferenceFragmentCompat;->getPreferenceScreen()Landroidx/preference/PreferenceScreen;
 +
@@ -36,8 +37,58 @@
 +
 +    invoke-direct {v1, v2}, Landroidx/preference/Preference;-><init>(Landroid/content/Context;)V
 +
++    const-string/jumbo v3, "en"
++
++    invoke-virtual {v2}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v4
++
++    invoke-virtual {v4}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
++
++    move-result-object v4
++
++    invoke-virtual {v4}, Landroid/content/res/Configuration;->getLocales()Landroid/os/LocaleList;
++
++    move-result-object v4
++
++    const/4 v5, 0x0
++
++    invoke-virtual {v4, v5}, Landroid/os/LocaleList;->get(I)Ljava/util/Locale;
++
++    move-result-object v4
++
++    invoke-virtual {v4}, Ljava/util/Locale;->getLanguage()Ljava/lang/String;
++
++    move-result-object v4
++
++    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_localized
++
 +    const-string/jumbo v2, "ProjectUI Version"
 +
++    goto :set_title
++
++    :cond_localized
++    const/4 v3, 0x1
++
++    new-array v3, v3, [Ljava/lang/Object;
++
++    const/4 v4, 0x0
++
++    const-string/jumbo v5, "ProjectUI"
++
++    aput-object v5, v3, v4
++
++    const v4, 0x7f153c3c
++
++    invoke-virtual {v2, v4, v3}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object v2
++
++    :set_title
 +    invoke-virtual {v1, v2}, Landroidx/preference/Preference;->setTitle(Ljava/lang/CharSequence;)V
 +
 +    const-string/jumbo v2, "ro.projectui.version"
@@ -55,8 +106,6 @@
 +    const/4 v2, 0x0
 +
 +    invoke-virtual {v1, v2}, Landroidx/preference/Preference;->setPersistent(Z)V
-+
-+    invoke-virtual {v1, v2}, Landroidx/preference/Preference;->setSelectable(Z)V
 +
 +    const/4 v2, 0x1
 +
