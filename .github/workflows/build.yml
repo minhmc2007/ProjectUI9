@@ -1,0 +1,54 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang make zip unzip xz-utils
+
+      - name: Lint manifests
+        run: make lint
+
+      - name: Run offline tests
+        run: make test
+
+      - name: Build toolchain
+        run: make tools
+
+      - name: Build module
+        run: |
+          make build
+          cp build/dist/projectui-9.zip /tmp/projectui-first.zip
+          first=$(sha256sum /tmp/projectui-first.zip | awk '{print $1}')
+          make build
+          second=$(sha256sum build/dist/projectui-9.zip | awk '{print $1}')
+          echo "first=$first second=$second"
+          test "$first" = "$second"
+          size=$(wc -c < build/dist/projectui-9.zip)
+          test "$size" -le 60000000
+
+      - name: Upload flashable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: projectui-module
+          path: build/dist/projectui-*.zip
+          if-no-files-found: error

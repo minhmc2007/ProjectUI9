@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "${FAKE_UNAME_M:-aarch64}"

@@ -1,0 +1,6 @@
+id=projectui
+name=ProjectUI
+version=@PROJECT_VERSION@
+versionCode=@VERSION_CODE@
+author=Minhmc2077
+description=One UI Port Patcher

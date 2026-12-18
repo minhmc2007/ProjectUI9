@@ -1,0 +1,18 @@
+# Pinned build and on-device toolchain inputs. Parsed as key=value data, never sourced.
+contract=oneui9-2026-12
+
+jre_url=https://github.com/Project-crafting/openjdk-android-hostcraft/releases/download/openjdk-2026.11.01-0456/jre-8-aarch64.tar.xz
+jre_sha256=2e426aa2e4e6cf245903e8c70719c9f74152affa994ff6c0eac8cbf1136750e7
+
+apktool_version=2.9.3
+apktool_url=https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+apktool_sha256=7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4
+
+signer_version=1.3.0
+signer_url=https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
+signer_sha256=e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835
+
+smali_url=https://github.com/google/smali.git
+smali_commit=1a36aa30d18d92e63994f4b1e67a055931f5a707
+smali_version=3.0.10
+smali_proguard_version=7.6.0

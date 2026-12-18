@@ -1,0 +1,5 @@
+ro.product.manufacturer=Samsung
+ro.product.model=SM-A556E
+ro.build.version.oneui=90000
+ro.build.fingerprint=samsung/a55xnsxx/a55x:17/CP2A.260605.016/A556EXXUIEZJ1:user/release-keys
+ro.product.cpu.abi=armeabi-v7a

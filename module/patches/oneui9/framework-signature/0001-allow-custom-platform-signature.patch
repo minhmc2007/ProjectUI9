@@ -1,0 +1,241 @@
+# One UI Port Patcher: custom platform signature bypass for frameworks/base services.
+# Modeled on UN1CA (https://github.com/UN1CA/UN1CA), commit 161575434a3c32c81b32531839458f87f623bc5f,
+# which is based on EverestOS-AOSP frameworks_base commit 9d302efb52770dfb85e19c51ad31f781c7844ca3.
+# The embedded certificate is the non-secret testkey.der committed in this repository.
+--- a/smali_classes2/com/android/server/pm/InstallPackageHelper.smali
++++ b/smali_classes2/com/android/server/pm/InstallPackageHelper.smali
+@@ -16,6 +16,8 @@
+ 
+ .field public final mContext:Landroid/content/Context;
+ 
++.field public final mCustomPlatformSignatures:[Landroid/content/pm/Signature;
++
+ .field public final mDeletePackageHelper:Lcom/android/server/pm/DeletePackageHelper;
+ 
+ .field public final mIncrementalManager:Landroid/os/incremental/IncrementalManager;
+@@ -190,6 +192,71 @@
+     iput-object p1, p0, Lcom/android/server/pm/InstallPackageHelper;->mMonetizationUtils:Lcom/samsung/android/server/pm/monetization/MonetizationUtils;
+ 
+     :cond_7c
++    const-string/jumbo v0, "308203223082020aa003020102020900c88848315b92d9f9300d06092a864886f70d01010b0500303e310b300906035504061302555331123010060355040a130950726f6a6563745549311b30190603550403131250726f6a65637455492054657374204b65793020170d3236313231383039333633305a180f32303534303530353039333633305a303e310b300906035504061302555331123010060355040a130950726f6a6563745549311b30190603550403131250726f6a65637455492054657374204b657930820122300d06092a864886f70d01010105000382010f003082010a0282010100dcf68f35b1145ffe6e9f04aa8040a385c0c33566d7c960d9c8d162eb4bffb0cfcbc17ab6812814b94ec63254cdeb78a06e9c17255f09bfdff17adff294f48b92a4296148aa7ec9cb2a785f53b963970cbbba01aeb47963e36a4a7ca5a88d7d71737140f8e0d53c8172cdc92efa299339df382d0c57a41250e2690d7a340632301c6e6fe8ee89e7bdf359767bed0336dff0e8a2aad511ef419ec56cf85984524bea430b0681c25429fe6da2eb29cbfdf51bd084ef7edd6804e3815b08e6f2ef4cf65e4ad51a3f54367fda738a651926117bbc5befb527d6e6143ba4347dc7eeee31470a84628353abb07b805f1022e5dbc4ca4b5fe69b05e654efa4791a40c8e10203010001a321301f301d0603551d0e04160414ee2d36cc169b4e9bb093fa2ccea6ce8922f8914a300d06092a864886f70d01010b05000382010100508a18394e2ba90cae97a23441e9192a6349c2c5d278ac6a885dddad3e21735d7ba29a459c0ec41d4ccd88bcfe83d7600fb0560627b59f0d14ea6220bcb646754b1569722db8974173fcee5763e79e7fa5a5ac31a96d540be0d0a2068024724f160d8d18c5be160c3d60cab69de71d01092b95758275805accd587d42b9d31359a74d7949bf3b4b79241f98c6f599051c53bdb40f4afd5517c9cb8ba1f432fac8f8d6a591a93371d34d124fc48bbd40cfcf354851ac587ae6e29125c6a8680e0d4cf5936e072f82a34c151291d272ef6d11f6b83bd661644facefced25373fe2ad95d979ee24ef78030d7d73f519119feb6bbcb58a67d23fcc4bd713606e6122"
++
++    filled-new-array {v0}, [Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-static {v0}, Lcom/android/server/pm/InstallPackageHelper;->createSignatures([Ljava/lang/String;)[Landroid/content/pm/Signature;
++
++    move-result-object v0
++
++    iput-object v0, p0, Lcom/android/server/pm/InstallPackageHelper;->mCustomPlatformSignatures:[Landroid/content/pm/Signature;
++
++    return-void
++.end method
++
++.method public static createSignatures([Ljava/lang/String;)[Landroid/content/pm/Signature;
++    .locals 5
++
++    array-length v0, p0
++
++    new-array v1, v0, [Landroid/content/pm/Signature;
++
++    const/4 v2, 0x0
++
++    :goto_0
++    if-ge v2, v0, :cond_0
++
++    new-instance v3, Landroid/content/pm/Signature;
++
++    aget-object v4, p0, v2
++
++    invoke-direct {v3, v4}, Landroid/content/pm/Signature;-><init>(Ljava/lang/String;)V
++
++    aput-object v3, v1, v2
++
++    add-int/lit8 v2, v2, 0x1
++
++    goto :goto_0
++
++    :cond_0
++    return-object v1
++.end method
++
++.method public final applyCustomPlatformSignatures(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;)V
++    .locals 3
++
++    iget-object v0, p0, Lcom/android/server/pm/InstallPackageHelper;->mPm:Lcom/android/server/pm/PackageManagerService;
++
++    iget-object v0, v0, Lcom/android/server/pm/PackageManagerService;->mPlatformPackage:Lcom/android/server/pm/pkg/AndroidPackage;
++
++    iget-object v1, p0, Lcom/android/server/pm/InstallPackageHelper;->mCustomPlatformSignatures:[Landroid/content/pm/Signature;
++
++    invoke-interface {p1}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->getSigningDetails()Landroid/content/pm/SigningDetails;
++
++    move-result-object v2
++
++    if-eqz v2, :cond_0
++
++    invoke-virtual {v2}, Landroid/content/pm/SigningDetails;->getSignatures()[Landroid/content/pm/Signature;
++
++    move-result-object v2
++
++    invoke-static {p1, v0, v1, v2}, Lcom/android/server/pm/ScanPackageUtils;->setCustomSignatures(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;Lcom/android/server/pm/pkg/AndroidPackage;[Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)V
++
++    :cond_0
+     return-void
+ .end method
+ 
+@@ -16572,6 +16639,8 @@
+     :goto_251
+     invoke-interface {v3, v4}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->setSigningDetails(Landroid/content/pm/SigningDetails;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+ 
++    invoke-virtual {v1, v3}, Lcom/android/server/pm/InstallPackageHelper;->applyCustomPlatformSignatures(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;)V
++
+     goto :goto_26c
+ 
+     :cond_255
+@@ -16597,6 +16666,8 @@
+ 
+     invoke-interface {v3, v0}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->setSigningDetails(Landroid/content/pm/SigningDetails;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+ 
++    invoke-virtual {v1, v3}, Lcom/android/server/pm/InstallPackageHelper;->applyCustomPlatformSignatures(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;)V
++
+     :goto_26c
+     const-string/jumbo v0, "PackageManager"
+ 
+@@ -23179,7 +23250,9 @@
+ 
+     const/4 v9, 0x1
+ 
+-    invoke-static {v1, v10, v2, v9}, Lcom/android/server/pm/ScanPackageUtils;->applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z)V
++    iget-object v3, v15, Lcom/android/server/pm/InstallPackageHelper;->mCustomPlatformSignatures:[Landroid/content/pm/Signature;
++
++    invoke-static {v1, v10, v2, v9, v3}, Lcom/android/server/pm/ScanPackageUtils;->applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z[Landroid/content/pm/Signature;)V
+ 
+     iget-object v2, v15, Lcom/android/server/pm/InstallPackageHelper;->mPm:Lcom/android/server/pm/PackageManagerService;
+ 
+@@ -24746,7 +24819,9 @@
+ 
+     iget-object v2, v2, Lcom/android/server/pm/PackageManagerService;->mPlatformPackage:Lcom/android/server/pm/pkg/AndroidPackage;
+ 
+-    invoke-static {v1, v10, v2, v5}, Lcom/android/server/pm/ScanPackageUtils;->applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z)V
++    iget-object v3, v15, Lcom/android/server/pm/InstallPackageHelper;->mCustomPlatformSignatures:[Landroid/content/pm/Signature;
++
++    invoke-static {v1, v10, v2, v5, v3}, Lcom/android/server/pm/ScanPackageUtils;->applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z[Landroid/content/pm/Signature;)V
+ 
+     iget-object v2, v15, Lcom/android/server/pm/InstallPackageHelper;->mPm:Lcom/android/server/pm/PackageManagerService;
+ 
+--- a/smali_classes2/com/android/server/pm/PackageManagerServiceUtils.smali
++++ b/smali_classes2/com/android/server/pm/PackageManagerServiceUtils.smali
+@@ -617,6 +617,16 @@
+     return p0
+ .end method
+ 
++.method public static compareSignaturesActual([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)I
++    .locals 0
++
++    invoke-static {p0, p1}, Lcom/android/server/pm/PackageManagerServiceUtils;->compareSignatureArrays([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)I
++
++    move-result p0
++
++    return p0
++.end method
++
+ .method public static copyFile(Ljava/lang/String;Ljava/io/File;Ljava/lang/String;)V
+     .registers 5
+ 
+--- a/smali_classes2/com/android/server/pm/ScanPackageUtils.smali
++++ b/smali_classes2/com/android/server/pm/ScanPackageUtils.smali
+@@ -159,8 +159,8 @@
+     return-void
+ .end method
+ 
+-.method public static applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z)V
+-    .registers 9
++.method public static applyPolicy(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;ILcom/android/server/pm/pkg/AndroidPackage;Z[Landroid/content/pm/Signature;)V
++    .locals 5
+ 
+     const/high16 v0, 0x10000
+ 
+@@ -369,7 +369,7 @@
+ 
+     if-nez p1, :cond_b1
+ 
+-    if-eqz p2, :cond_b2
++    if-eqz p2, :cond_projectui_custom
+ 
+     invoke-interface {p2}, Lcom/android/server/pm/pkg/AndroidPackage;->getSigningDetails()Landroid/content/pm/SigningDetails;
+ 
+@@ -383,7 +383,22 @@
+ 
+     move-result p1
+ 
+-    if-nez p1, :cond_b2
++    if-nez p1, :cond_b1
++
++    :cond_projectui_custom
++    invoke-interface {p0}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->getSigningDetails()Landroid/content/pm/SigningDetails;
++
++    move-result-object p1
++
++    invoke-virtual {p1}, Landroid/content/pm/SigningDetails;->getSignatures()[Landroid/content/pm/Signature;
++
++    move-result-object p1
++
++    invoke-static {p4, p1}, Lcom/android/server/pm/ScanPackageUtils;->signedWithCustomSignatures([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_b2
+ 
+     :cond_b1
+     move v1, v2
+@@ -4968,3 +4983,48 @@
+     :goto_79
+     return-void
+ .end method
++
++.method public static setCustomSignatures(Lcom/android/internal/pm/parsing/pkg/ParsedPackage;Lcom/android/server/pm/pkg/AndroidPackage;[Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)V
++    .locals 0
++
++    invoke-static {p2, p3}, Lcom/android/server/pm/ScanPackageUtils;->signedWithCustomSignatures([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)Z
++
++    move-result p2
++
++    if-eqz p2, :cond_1
++
++    if-nez p1, :cond_0
++
++    goto :goto_0
++
++    :cond_0
++    invoke-interface {p1}, Lcom/android/server/pm/pkg/AndroidPackage;->getSigningDetails()Landroid/content/pm/SigningDetails;
++
++    move-result-object p1
++
++    invoke-interface {p0, p1}, Lcom/android/internal/pm/parsing/pkg/ParsedPackage;->setSigningDetails(Landroid/content/pm/SigningDetails;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
++
++    :cond_1
++    :goto_0
++    return-void
++.end method
++
++.method public static signedWithCustomSignatures([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)Z
++    .locals 0
++
++    invoke-static {p0, p1}, Lcom/android/server/pm/PackageManagerServiceUtils;->compareSignaturesActual([Landroid/content/pm/Signature;[Landroid/content/pm/Signature;)I
++
++    move-result p0
++
++    if-nez p0, :cond_0
++
++    const/4 p0, 0x1
++
++    goto :goto_0
++
++    :cond_0
++    const/4 p0, 0x0
++
++    :goto_0
++    return p0
++.end method

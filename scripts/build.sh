@@ -1,0 +1,153 @@
+#!/bin/sh
+# Stage the KernelSU module payload and produce a deterministic flashable zip.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+makefile="$ROOT/Makefile"
+lock="$ROOT/toolchain.lock"
+tc="$ROOT/build/toolchain"
+stage="$ROOT/build/module"
+dist="$ROOT/build/dist"
+
+die() {
+    echo "build: $*" >&2
+    exit 1
+}
+
+lock_val() {
+    awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$lock"
+}
+
+sha256_file() {
+    sha256sum "$1" | awk '{print $1}'
+}
+
+[ -f "$makefile" ] || die "missing Makefile"
+[ -f "$lock" ] || die "missing toolchain.lock"
+
+VERSION=$(sed -n 's/^PROJECT_VERSION[[:space:]]*:=[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$makefile" | head -n 1)
+[ -n "$VERSION" ] || die "PROJECT_VERSION is missing or empty in Makefile"
+case "$VERSION" in
+    *[!A-Za-z0-9._+-]*) die "PROJECT_VERSION contains unsupported characters: $VERSION" ;;
+esac
+# Keep PROJECT_VERSION single-sourced from the root Makefile.
+if [ -n "${PROJECT_VERSION:-}" ] && [ "$PROJECT_VERSION" != "$VERSION" ]; then
+    die "PROJECT_VERSION environment ($PROJECT_VERSION) differs from Makefile ($VERSION)"
+fi
+case "$VERSION" in
+    *[!0-9]*|'') VERSION_CODE=$(printf '%s' "$VERSION" | cksum | awk '{print $1}') ;;
+    *) VERSION_CODE=$VERSION ;;
+esac
+case "$VERSION_CODE" in
+    ''|*[!0-9]*) die "failed to derive integer versionCode from PROJECT_VERSION=$VERSION" ;;
+esac
+
+JRE_SHA=$(lock_val jre_sha256)
+APKTOOL_SHA=$(lock_val apktool_sha256)
+SIGNER_SHA=$(lock_val signer_sha256)
+CONTRACT=$(lock_val contract)
+for v in JRE_SHA APKTOOL_SHA SIGNER_SHA CONTRACT; do
+    eval "value=\$$v"
+    [ -n "$value" ] || die "toolchain.lock is missing $v"
+done
+
+[ -f "$tc/jre.tar.xz" ] || die "missing build/toolchain/jre.tar.xz (run make tools)"
+[ -f "$tc/apktool.jar" ] || die "missing build/toolchain/apktool.jar (run make tools)"
+[ -f "$tc/signer.jar" ] || die "missing build/toolchain/signer.jar (run make tools)"
+[ -f "$tc/smali.jar" ] || die "missing build/toolchain/smali.jar (run make tools)"
+[ -f "$tc/baksmali.jar" ] || die "missing build/toolchain/baksmali.jar (run make tools)"
+[ -f "$tc/helper.jar" ] || die "missing build/toolchain/helper.jar (run make tools)"
+[ -f "$tc/jre_untag.so" ] || die "missing build/toolchain/jre_untag.so (run make tools)"
+[ -f "$ROOT/keys/testkey.jks" ] || die "missing keys/testkey.jks"
+[ -f "$ROOT/keys/testkey.der" ] || die "missing keys/testkey.der"
+
+actual=$(sha256_file "$tc/jre.tar.xz")
+[ "$actual" = "$JRE_SHA" ] || die "jre.tar.xz checksum mismatch: expected $JRE_SHA, got $actual"
+actual=$(sha256_file "$tc/apktool.jar")
+[ "$actual" = "$APKTOOL_SHA" ] || die "apktool.jar checksum mismatch: expected $APKTOOL_SHA, got $actual"
+actual=$(sha256_file "$tc/signer.jar")
+[ "$actual" = "$SIGNER_SHA" ] || die "signer.jar checksum mismatch: expected $SIGNER_SHA, got $actual"
+
+# Verify the framework signature patch embeds keys/testkey.der.
+DER_HEX=$(od -An -tx1 -v "$ROOT/keys/testkey.der" | tr -d ' \n')
+SIG_PATCH="$ROOT/module/patches/oneui9/framework-signature/0001-allow-custom-platform-signature.patch"
+[ -f "$SIG_PATCH" ] || die "missing framework signature patch"
+grep -q "$DER_HEX" "$SIG_PATCH" || die "framework signature patch does not embed keys/testkey.der"
+
+rm -rf "$stage"
+mkdir -p "$stage/lib" "$stage/patches" "$stage/tools"
+
+# Skip module/module.prop.in and generate module.prop.
+sed -e "s/@PROJECT_VERSION@/$VERSION/g" -e "s/@VERSION_CODE@/$VERSION_CODE/g" \
+    "$ROOT/module/module.prop.in" > "$stage/module.prop"
+grep -q '^author=Minhmc2077$' "$stage/module.prop" || die "module.prop author must be Minhmc2077"
+grep -q "^version=$VERSION$" "$stage/module.prop" || die "module.prop version generation failed"
+printf 'ro.projectui.version=%s\n' "$VERSION" > "$stage/system.prop"
+
+cp "$ROOT/module/customize.sh" "$stage/customize.sh"
+cp "$ROOT/module/lib/"*.sh "$stage/lib/"
+cp -R "$ROOT/module/patches/." "$stage/patches/"
+
+cp "$tc/jre.tar.xz" "$stage/tools/jre.tar.xz"
+cp "$tc/apktool.jar" "$stage/tools/apktool.jar"
+cp "$tc/smali.jar" "$stage/tools/smali.jar"
+cp "$tc/baksmali.jar" "$stage/tools/baksmali.jar"
+cp "$tc/signer.jar" "$stage/tools/signer.jar"
+cp "$tc/helper.jar" "$stage/tools/helper.jar"
+cp "$tc/jre_untag.so" "$stage/tools/jre_untag.so"
+cp "$ROOT/keys/testkey.jks" "$stage/tools/testkey.jks"
+cp "$ROOT/keys/testkey.der" "$stage/tools/testkey.der"
+cp "$ROOT/keys/testkey.x509.pem" "$stage/tools/testkey.x509.pem"
+cp "$lock" "$stage/tools/toolchain.lock"
+
+# Guard against accidentally staging vendor payloads or a prebuilt system tree.
+[ ! -e "$stage/system" ] || die "staged module must not contain system/"
+if find "$stage" -type f \( -name '*.apk' -o -name '*.odex' -o -name '*.vdex' -o -name '*.art' -o -name '*.dex' \) | grep -q .; then
+    die "staged module contains disallowed vendor/binary payload"
+fi
+for jar in $(find "$stage" -type f -name '*.jar' -printf '%P\n' | LC_ALL=C sort); do
+    case "$jar" in
+        tools/apktool.jar|tools/smali.jar|tools/baksmali.jar|tools/signer.jar|tools/helper.jar) ;;
+        *) die "staged module contains disallowed jar: $jar" ;;
+    esac
+done
+
+chmod 755 "$stage/customize.sh" "$stage/lib/"*.sh
+find "$stage/lib" -type f -exec chmod 644 {} +
+find "$stage/patches" -type f -exec chmod 644 {} +
+find "$stage/tools" -type f -exec chmod 644 {} +
+chmod 644 "$stage/module.prop" "$stage/system.prop"
+
+# Normalize timestamps and zip metadata for reproducible output.
+find "$stage" -exec touch -h -d '2009-01-01T00:00:00Z' {} +
+mkdir -p "$dist"
+ZIP="$dist/projectui-$VERSION.zip"
+rm -f "$ZIP" "$ZIP.tmp"
+(
+    cd "$stage"
+    find . -type f -printf '%P\n' | LC_ALL=C sort | zip -X -q -9 "$ZIP.tmp" -@
+)
+mv "$ZIP.tmp" "$ZIP"
+
+size=$(wc -c < "$ZIP" | tr -d ' ')
+[ "$size" -le 60000000 ] || die "zip exceeds 60 MB: $size bytes"
+
+# Verify final package contract.
+listing=$(unzip -Z1 "$ZIP")
+printf '%s\n' "$listing" | grep -qx 'module.prop' || die "zip missing module.prop"
+printf '%s\n' "$listing" | grep -qx 'system.prop' || die "zip missing system.prop"
+printf '%s\n' "$listing" | grep -qx 'customize.sh' || die "zip missing customize.sh"
+if printf '%s\n' "$listing" | grep -q '^system/'; then
+    die "zip must not contain system/"
+fi
+if printf '%s\n' "$listing" | grep -qE '\.(apk|odex|vdex|art|dex)$'; then
+    die "zip contains disallowed vendor/binary payload"
+fi
+if unzip -p "$ZIP" system.prop | grep -qx "ro.projectui.version=$VERSION"; then
+    :
+else
+    die "system.prop does not carry ro.projectui.version=$VERSION"
+fi
+
+echo "build: $ZIP"
+echo "build: size=$size bytes sha256=$(sha256_file "$ZIP")"
