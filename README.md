@@ -1,16 +1,8 @@
-# One UI Port Patcher (ProjectUI)
+# ProjectUI 9
 
 A KernelSU systemless module that adds selected One UI port features to a stock Samsung firmware. It patches files at flash time and does not replace the system partition.
 
 Author: `Minhmc2077`
-
-## Features
-
-- HighEnd launcher animations
-- Live blur, including the required SurfaceFlinger and runtime binaries
-- AOD and 3D transition floating features
-- A localized `ProjectUI Version` row in Settings > About software information
-- Custom platform signature support so the rebuilt Settings APK is accepted
 
 ## Requirements
 
