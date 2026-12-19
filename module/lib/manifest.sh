@@ -228,6 +228,13 @@ manifest_runtime_check() {
                     set_error manifest "manifest $mrc_manifest target $mrc_t has invalid patch path '$mrc_rel'"
                     return 1
                 fi
+                if [ "$mrc_kind" = "apk" ]; then
+                    if ! patch_scope_from_rel "$mrc_rel" >/dev/null; then
+                        rm -f "$WORKSPACE/plan/.patches.$$"
+                        set_error manifest "manifest $mrc_manifest target $mrc_t apk patch must be under a res/ or smali/ scope directory: '$mrc_rel'"
+                        return 1
+                    fi
+                fi
                 if [ ! -f "$mrc_dir/$mrc_rel" ]; then
                     rm -f "$WORKSPACE/plan/.patches.$$"
                     set_error manifest "manifest $mrc_manifest target $mrc_t references missing patch '$mrc_rel'"

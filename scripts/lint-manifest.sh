@@ -175,6 +175,8 @@ for manifest in $manifests; do
                         if (!check_rel_path(pv) || pv !~ /\.patch$/) fail("target " tid " has invalid patch path: " pv)
                         else if ((tid SUBSEP pv) in patch_dup) fail("target " tid " lists duplicate patch: " pv)
                         else patch_dup[tid SUBSEP pv] = 1
+                        if (kind == "apk" && pv !~ /^[^\/]+\/(res|smali)\/.+\.patch$/)
+                            fail("apk target " tid " patch must be under a res/ or smali/ scope directory: " pv)
                     }
                 }
                 for (r = 1; r <= t_remove_count[tid]; r++) {
@@ -200,16 +202,31 @@ for manifest in $manifests; do
         status=1
     fi
 
-    # Patch references must exist inside the patch set directory.
+    # Patch references must exist inside the patch set directory and carry safe,
+    # in-scope headers.
     awk '
         /^[ \t]*#/ || /^[ \t]*$/ { next }
-        /^\[/ { in_target = ($0 ~ /^\[target /); next }
-        in_target && /^patch=/ {
-            sub(/^patch=/, "")
-            sub(/\r$/, "")
-            print
+        /^\[/ {
+            in_target = ($0 ~ /^\[target /)
+            in_kind = ""
+            next
         }
-    ' "$manifest" | while IFS= read -r rel; do
+        in_target && /^kind=/ {
+            v = $0
+            sub(/^kind=/, "", v)
+            sub(/\r$/, "", v)
+            gsub(/^[ \t]+|[ \t]+$/, "", v)
+            in_kind = v
+            next
+        }
+        in_target && /^patch=/ {
+            v = $0
+            sub(/^patch=/, "", v)
+            sub(/\r$/, "", v)
+            gsub(/^[ \t]+|[ \t]+$/, "", v)
+            print in_kind "|" v
+        }
+    ' "$manifest" | while IFS='|' read -r target_kind rel; do
         case "$rel" in
             /*|../*|*/../*|*/..|..) echo "lint: $manifest: patch path escapes patch set: $rel" >&2; exit 3 ;;
         esac
@@ -219,6 +236,67 @@ for manifest in $manifests; do
         esac
         if [ ! -f "$patchset_dir/$rel" ]; then
             echo "lint: $manifest: missing patch file: $rel" >&2
+            exit 3
+        fi
+        scope=""
+        if [ "$target_kind" = "apk" ]; then
+            scope=${rel#*/}
+            scope=${scope%%/*}
+        fi
+        if ! awk -v scope="$scope" '
+            function in_scope(p) {
+                if (scope == "res") return p ~ /^res\//
+                if (scope == "smali") return p ~ /^smali\// || p ~ /^smali_classes([2-9]|[1-9][0-9]+)\//
+                return 1
+            }
+            function check_path(p, prefix, is_new) {
+                if (p == "/dev/null") {
+                    if (prefix == "a/") return
+                    print "unsupported file deletion header" > "/dev/stderr"
+                    bad = 1
+                    return
+                }
+                if (prefix == "a/" && p !~ /^a\//) {
+                    print "invalid header path: " p > "/dev/stderr"
+                    bad = 1
+                    return
+                }
+                if (prefix == "b/" && p !~ /^b\//) {
+                    print "invalid header path: " p > "/dev/stderr"
+                    bad = 1
+                    return
+                }
+                if (p ~ /(^|\/)\.\.(\/|$)/) {
+                    print "path traversal in header: " p > "/dev/stderr"
+                    bad = 1
+                    return
+                }
+                rel = p
+                sub(/^[ab]\//, "", rel)
+                if (!in_scope(rel)) {
+                    print "patch touches path outside " (scope == "" ? "declared" : scope) " scope: " rel > "/dev/stderr"
+                    bad = 1
+                }
+            }
+            /^--- / {
+                p = $0
+                sub(/^--- /, "", p)
+                sub(/\r$/, "", p)
+                sub(/\t.*$/, "", p)
+                check_path(p, "a/", 0)
+                next
+            }
+            /^\+\+\+ / {
+                p = $0
+                sub(/^\+\+\+ /, "", p)
+                sub(/\r$/, "", p)
+                sub(/\t.*$/, "", p)
+                check_path(p, "b/", 0)
+                next
+            }
+            END { exit bad }
+        ' "$patchset_dir/$rel" >&2; then
+            echo "lint: $manifest: invalid patch $rel" >&2
             exit 3
         fi
     done || status=1

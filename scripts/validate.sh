@@ -250,7 +250,11 @@ validate_one_manifest() {
         while IFS= read -r vt_rel; do
             [ -n "$vt_rel" ] || continue
             vt_idx=$((vt_idx + 1))
-            if ! apply_patch_file "$vm_id-$vt_id-apply-$vt_idx" "$vt_dir/decoded" "$vm_dir/$vt_rel" "$vt_dir/touched"; then
+            vt_scope=""
+            if [ "$vt_kind" = "apk" ]; then
+                vt_scope=$(patch_scope_from_rel "$vt_rel")
+            fi
+            if ! apply_patch_file "$vm_id-$vt_id-apply-$vt_idx" "$vt_dir/decoded" "$vm_dir/$vt_rel" "$vt_dir/touched" "$vt_scope"; then
                 echo "CONFLICT $vt_id $vt_rel ${LAST_CONFLICT_LOCATION:-$LAST_ERROR_REASON}" >&2
                 vt_ok=0
                 EXIT_CODE=1

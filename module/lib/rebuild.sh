@@ -1,16 +1,4 @@
-# Rebuild patched targets, repack stock containers without aapt2, and sign APKs.
-#
-# APK resource changes are rejected: rebuilding resources needs aapt2, which is
-# not present on the target device. APK patches must only modify smali, which
-# are assembled into DEX files and substituted into a copy of the stock APK.
-
-is_smali_dir_name() {
-    case "$1" in
-        smali) return 0 ;;
-        smali_classes*) isn=${1#smali_classes}; case "$isn" in ''|*[!0-9]*) return 1 ;; esac; [ "$isn" -ge 2 ] || return 1; return 0 ;;
-        *) return 1 ;;
-    esac
-}
+# Rebuild patched targets, repack stock containers, and sign APKs.
 
 smali_dir_to_dex_entry() {
     case "$1" in
@@ -84,6 +72,137 @@ sign_apk() {
     return 0
 }
 
+publicize_framework_dir() {
+    pfd_stage=$1
+    pfd_src=$2
+    pfd_dst=$3
+    rm -rf "$pfd_dst"
+    mkdir -p "$pfd_dst" || {
+        set_error "$pfd_stage" "cannot create public framework directory"
+        return 1
+    }
+    for pfd_apk in "$pfd_src"/*.apk; do
+        [ -f "$pfd_apk" ] || continue
+        pfd_base=$(basename -- "$pfd_apk")
+        if ! run_tool "$pfd_stage" "$JAVA_CMD" $JAVA_OPTS_HELPER -cp "$REPACK_JAR:$APKTOOL_JAR" \
+            projectui.PublicizeFramework "$pfd_apk" "$pfd_dst/$pfd_base"; then
+            return 1
+        fi
+    done
+    if [ ! -s "$pfd_dst/1.apk" ]; then
+        set_error "$pfd_stage" "framework-res.apk is missing from $pfd_src"
+        return 1
+    fi
+    return 0
+}
+
+prepare_resource_tree() {
+    prt_stage=$1
+    prt_decoded=$2
+    prt_tree=$3
+    prt_work=$4
+    rm -rf "$prt_tree" "$prt_work"
+    mkdir -p "$prt_tree" "$prt_work" || {
+        set_error "$prt_stage" "cannot create resource build tree"
+        return 1
+    }
+    if ! bb cp -a -l "$prt_decoded/res" "$prt_tree/res"; then
+        set_error "$prt_stage" "failed to copy decoded resources into scratch tree"
+        return 1
+    fi
+    for prt_entry in "$prt_decoded"/*; do
+        [ -e "$prt_entry" ] || continue
+        prt_base=${prt_entry##*/}
+        case "$prt_base" in
+            res|smali|smali_classes*) continue ;;
+        esac
+        if ! ln -s "$prt_entry" "$prt_tree/$prt_base"; then
+            set_error "$prt_stage" "failed to link $prt_base into resource build tree"
+            return 1
+        fi
+    done
+
+    prt_res="$prt_tree/res"
+    prt_pub="$prt_res/values/public.xml"
+    if [ -f "$prt_pub" ] && grep -Fq 'name="$' "$prt_pub"; then
+        prt_tmp="$prt_work/public.xml"
+        if ! sed -E -e 's/name="\$\$/name="projectui_san___/g' \
+                     -e 's/name="\$/name="projectui_san__/g' "$prt_pub" > "$prt_tmp"; then
+            set_error "$prt_stage" "failed to sanitize public.xml resource names"
+            return 1
+        fi
+        rm -f "$prt_pub"
+        mv "$prt_tmp" "$prt_pub" || return 1
+    fi
+
+    bb find "$prt_res" -type f -name '$*' > "$prt_work/dollar-files" || {
+        set_error "$prt_stage" "failed to scan resource file names"
+        return 1
+    }
+    while IFS= read -r prt_f; do
+        [ -n "$prt_f" ] || continue
+        prt_dir=${prt_f%/*}
+        prt_name=${prt_f##*/}
+        prt_new=$(printf '%s\n' "$prt_name" | sed -E \
+            -e 's/^\$\$/projectui_san___/' -e 's/^\$/projectui_san__/')
+        [ "$prt_new" != "$prt_name" ] || continue
+        if [ -e "$prt_dir/$prt_new" ]; then
+            set_error "$prt_stage" "sanitized resource name collision: $prt_new"
+            return 1
+        fi
+        mv "$prt_f" "$prt_dir/$prt_new" || {
+            set_error "$prt_stage" "failed to rename resource file: $prt_name"
+            return 1
+        }
+    done < "$prt_work/dollar-files"
+
+    if bb grep -rlE '(@[A-Za-z][A-Za-z0-9_-]*/)\$' "$prt_res" > "$prt_work/dollar-refs" 2>/dev/null; then
+        :
+    else
+        : > "$prt_work/dollar-refs"
+    fi
+    while IFS= read -r prt_f; do
+        [ -n "$prt_f" ] || continue
+        case "$prt_f" in
+            *.xml) ;;
+            *) continue ;;
+        esac
+        prt_tmp="$prt_work/ref.xml"
+        rm -f "$prt_tmp"
+        if ! sed -E -e 's#(@[A-Za-z][A-Za-z0-9_-]*/)\$\$#\1projectui_san___#g' \
+                     -e 's#(@[A-Za-z][A-Za-z0-9_-]*/)\$#\1projectui_san__#g' \
+                     "$prt_f" > "$prt_tmp"; then
+            set_error "$prt_stage" "failed to sanitize dollar resource references in $prt_f"
+            return 1
+        fi
+        rm -f "$prt_f"
+        mv "$prt_tmp" "$prt_f" || return 1
+    done < "$prt_work/dollar-refs"
+
+    if bb grep -rlF '^attr-private' "$prt_res" > "$prt_work/private-attrs" 2>/dev/null; then
+        :
+    else
+        : > "$prt_work/private-attrs"
+    fi
+    while IFS= read -r prt_f; do
+        [ -n "$prt_f" ] || continue
+        case "$prt_f" in
+            *.xml) ;;
+            *) continue ;;
+        esac
+        prt_tmp="$prt_work/attr.xml"
+        rm -f "$prt_tmp"
+        if ! sed -E -e 's#([?@][A-Za-z0-9_.]+:)\^attr-private/#\1attr/#g' \
+                     "$prt_f" > "$prt_tmp"; then
+            set_error "$prt_stage" "failed to sanitize private attribute reference in $prt_f"
+            return 1
+        fi
+        rm -f "$prt_f"
+        mv "$prt_tmp" "$prt_f" || return 1
+    done < "$prt_work/private-attrs"
+    return 0
+}
+
 rebuild_apk() {
     ra_stage=$1
     ra_stock=$2
@@ -100,12 +219,19 @@ rebuild_apk() {
     fi
 
     ra_smali_list="$ra_tmp/touched-smali"
+    ra_res=0
     : > "$ra_smali_list"
     while IFS= read -r ra_path; do
         [ -n "$ra_path" ] || continue
+        case "$ra_path" in
+            res/*)
+                ra_res=1
+                continue
+                ;;
+        esac
         ra_top=${ra_path%%/*}
         if ! is_smali_dir_name "$ra_top" || [ "$ra_top" = "$ra_path" ]; then
-            set_error "$ra_stage" "unsupported APK change '$ra_path': on-device APK rebuild supports smali-only patches (no aapt2 on device)"
+            set_error "$ra_stage" "unsupported APK change '$ra_path': APK patches may only modify res/ or smali* paths"
             return 1
         fi
         if [ ! -d "$ra_decoded/$ra_top" ]; then
@@ -117,13 +243,34 @@ rebuild_apk() {
         fi
     done < "$ra_touched"
 
-    if [ ! -s "$ra_smali_list" ]; then
-        set_error "$ra_stage" "APK patch changed no smali directories"
+    if [ "$ra_res" -eq 0 ] && [ ! -s "$ra_smali_list" ]; then
+        set_error "$ra_stage" "APK patch changed no res/ or smali files"
         return 1
     fi
 
     # Build Repack positional arguments.
     set -- --input "$ra_stock" --output "$ra_tmp/unsigned.apk" --remove-signatures
+    if [ "$ra_res" -eq 1 ]; then
+        if [ -z "$AAPT2_CMD" ]; then
+            set_error "$ra_stage" "aapt2 is not configured for resource rebuild"
+            return 1
+        fi
+        ra_tree="$ra_tmp/res-tree"
+        ra_pub_fw="$ra_tmp/framework"
+        if ! publicize_framework_dir "$ra_stage-framework" "$WORKSPACE/framework" "$ra_pub_fw"; then
+            return 1
+        fi
+        if ! prepare_resource_tree "$ra_stage-restree" "$ra_decoded" "$ra_tree" "$ra_tmp/res-sanitize"; then
+            return 1
+        fi
+        if ! run_tool "$ra_stage-resbuild" "$JAVA_CMD" $JAVA_OPTS_APKTOOL \
+            -jar "$APKTOOL_JAR" b -f -p "$ra_pub_fw" -a "$AAPT2_CMD" \
+            -o "$ra_tmp/resources.apk" "$ra_tree"; then
+            set_error "$ra_stage" "resource rebuild failed: $LAST_ERROR_REASON" "${LAST_ERROR_COMMAND:-}" "${LAST_ERROR_EXIT:-}" "${LAST_ERROR_OUTPUT_FILE:-}"
+            return 1
+        fi
+        set -- "$@" --overlay "$ra_tmp/resources.apk"
+    fi
     while IFS= read -r ra_smali; do
         [ -n "$ra_smali" ] || continue
         ra_entry=$(smali_dir_to_dex_entry "$ra_smali")

@@ -45,14 +45,18 @@ esac
 JRE_SHA=$(lock_val jre_sha256)
 APKTOOL_SHA=$(lock_val apktool_sha256)
 SIGNER_SHA=$(lock_val signer_sha256)
+AAPT2_BIN_SHA=$(lock_val aapt2_bin_sha256)
+AAPT2LIBS_SHA=$(lock_val aapt2libs_sha256)
 CONTRACT=$(lock_val contract)
-for v in JRE_SHA APKTOOL_SHA SIGNER_SHA CONTRACT; do
+for v in JRE_SHA APKTOOL_SHA SIGNER_SHA AAPT2_BIN_SHA AAPT2LIBS_SHA CONTRACT; do
     eval "value=\$$v"
     [ -n "$value" ] || die "toolchain.lock is missing $v"
 done
 
 [ -f "$tc/jre.tar.xz" ] || die "missing build/toolchain/jre.tar.xz (run make tools)"
 [ -f "$tc/apktool.jar" ] || die "missing build/toolchain/apktool.jar (run make tools)"
+[ -f "$tc/aapt2" ] || die "missing build/toolchain/aapt2 (run make tools)"
+[ -f "$tc/aapt2libs.tar.gz" ] || die "missing build/toolchain/aapt2libs.tar.gz (run make tools)"
 [ -f "$tc/signer.jar" ] || die "missing build/toolchain/signer.jar (run make tools)"
 [ -f "$tc/smali.jar" ] || die "missing build/toolchain/smali.jar (run make tools)"
 [ -f "$tc/baksmali.jar" ] || die "missing build/toolchain/baksmali.jar (run make tools)"
@@ -67,6 +71,10 @@ actual=$(sha256_file "$tc/apktool.jar")
 [ "$actual" = "$APKTOOL_SHA" ] || die "apktool.jar checksum mismatch: expected $APKTOOL_SHA, got $actual"
 actual=$(sha256_file "$tc/signer.jar")
 [ "$actual" = "$SIGNER_SHA" ] || die "signer.jar checksum mismatch: expected $SIGNER_SHA, got $actual"
+actual=$(sha256_file "$tc/aapt2")
+[ "$actual" = "$AAPT2_BIN_SHA" ] || die "aapt2 checksum mismatch: expected $AAPT2_BIN_SHA, got $actual"
+actual=$(sha256_file "$tc/aapt2libs.tar.gz")
+[ "$actual" = "$AAPT2LIBS_SHA" ] || die "aapt2libs.tar.gz checksum mismatch: expected $AAPT2LIBS_SHA, got $actual"
 
 # Verify the framework signature patch embeds keys/testkey.der.
 DER_HEX=$(od -An -tx1 -v "$ROOT/keys/testkey.der" | tr -d ' \n')
@@ -95,6 +103,8 @@ cp -R "$ROOT/module/patches/." "$stage/patches/"
 
 cp "$tc/jre.tar.xz" "$stage/tools/jre.tar.xz"
 cp "$tc/apktool.jar" "$stage/tools/apktool.jar"
+cp "$tc/aapt2" "$stage/tools/aapt2"
+cp "$tc/aapt2libs.tar.gz" "$stage/tools/aapt2libs.tar.gz"
 cp "$tc/smali.jar" "$stage/tools/smali.jar"
 cp "$tc/baksmali.jar" "$stage/tools/baksmali.jar"
 cp "$tc/signer.jar" "$stage/tools/signer.jar"

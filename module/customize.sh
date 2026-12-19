@@ -163,7 +163,11 @@ process_target() {
         while IFS= read -r pt_rel; do
             [ -n "$pt_rel" ] || continue
             pt_idx=$((pt_idx + 1))
-            if ! apply_patch_file "$pt_id-apply-$pt_idx" "$pt_work/decoded" "$pt_patchset_dir/$pt_rel" "$pt_work/touched"; then
+            pt_scope=""
+            if [ "$pt_kind" = "apk" ]; then
+                pt_scope=$(patch_scope_from_rel "$pt_rel")
+            fi
+            if ! apply_patch_file "$pt_id-apply-$pt_idx" "$pt_work/decoded" "$pt_patchset_dir/$pt_rel" "$pt_work/touched" "$pt_scope"; then
                 LAST_ERROR_REASON="$pt_id: $LAST_ERROR_REASON"
                 pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
                 return 1

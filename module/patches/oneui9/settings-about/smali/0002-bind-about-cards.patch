@@ -1,0 +1,11 @@
+--- a/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController.smali
++++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController.smali
+@@ -184,6 +184,8 @@
+ 
+     iget-object v2, v2, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;->mHeaderView:Landroid/view/View;
+ 
++    invoke-static {v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->bind(Landroid/view/View;)V
++
+     new-instance v3, Lcom/android/settingslib/widget/LayoutPreference;
+ 
+     iget-object p0, p0, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController;->mContext:Landroid/content/Context;

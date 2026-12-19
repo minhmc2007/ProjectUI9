@@ -16,3 +16,9 @@ smali_url=https://github.com/google/smali.git
 smali_commit=1a36aa30d18d92e63994f4b1e67a055931f5a707
 smali_version=3.0.10
 smali_proguard_version=7.6.0
+
+aapt2_url=https://packages.termux.dev/apt/termux-main/pool/main/a/aapt2/aapt2_16.0.0.4-4_aarch64.deb
+aapt2_sha256=1b3e4d716670d78fed4a66e04a1ba92827a36fe3000e9bef98208392f3100050
+aapt2_bin_sha256=6d68696ee55e5f6946e3aab9cf1fc4cdd2e44a841ca78f2189943d542cb638e2
+aapt2libs_url=https://github.com/GRU953/pocketforge-toolchain/releases/download/toolchain-2026.11.01.2/runtime-aapt2libs-arm64-16.0.0.4-4-3.41.2.2-r3.tar.gz
+aapt2libs_sha256=58b6f9224f2d4fde1c19524789d609565b8fad249ea13915184db0557ad511d2

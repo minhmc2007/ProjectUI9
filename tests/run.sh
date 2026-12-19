@@ -230,6 +230,127 @@ else
 fi
 check_contains "unsafe header reason" "$LAST_ERROR_REASON" "unsafe patch header"
 
+# New-file patch creation creates parent directories before dry-run.
+printf -- '--- /dev/null\n+++ b/res/layout/new_card.xml\n@@ -0,0 +1,2 @@\n+<LinearLayout />\n+<!-- card -->\n' > "$TMP/new-file.patch"
+NEW_TARGET="$TMP/new-target"
+mkdir -p "$NEW_TARGET"
+: > "$TMP/new-touched"
+if apply_patch_file apply-new "$NEW_TARGET" "$TMP/new-file.patch" "$TMP/new-touched" res; then
+    ok "new-file patch creates parent directories and file"
+else
+    bad "new-file patch creates parent directories and file: $LAST_ERROR_REASON"
+fi
+check "new-file patch content written" [ "$(cat "$NEW_TARGET/res/layout/new_card.xml" 2>/dev/null)" = "<LinearLayout />
+<!-- card -->" ]
+check "new-file patch touched path recorded" [ "$(cat "$TMP/new-touched")" = "res/layout/new_card.xml" ]
+
+# APK patch scopes.
+check "patch_scope_from_rel reads res scope" [ "$(patch_scope_from_rel settings-about/res/0001.patch)" = "res" ]
+check "patch_scope_from_rel reads smali scope" [ "$(patch_scope_from_rel settings-about/smali/0001.patch)" = "smali" ]
+if patch_scope_from_rel settings-about/other/0001.patch >/dev/null 2>&1; then
+    bad "patch_scope_from_rel rejects other scope"
+else
+    ok "patch_scope_from_rel rejects other scope"
+fi
+printf -- '--- a/smali/foo.smali\n+++ b/smali/foo.smali\n@@ -1 +1 @@\n-old\n+new\n' > "$TMP/scope.patch"
+if apply_patch_file apply-scope "$NEW_TARGET" "$TMP/scope.patch" "$TMP/new-touched" res >/dev/null 2>&1; then
+    bad "APK patch scope mismatch rejected"
+else
+    ok "APK patch scope mismatch rejected"
+fi
+check_contains "APK scope mismatch location" "$LAST_CONFLICT_LOCATION" "outside res scope"
+
+APK_FIXTURES="$TMP/apk-fixtures"
+mkdir -p "$APK_FIXTURES/apk-valid/src/res" "$APK_FIXTURES/apk-valid/src/smali" \
+    "$APK_FIXTURES/apk-bad-prefix/src/other" "$APK_FIXTURES/apk-bad-scope/src/res"
+printf -- '--- a/res/layout/foo.xml\n+++ b/res/layout/foo.xml\n@@ -1 +1 @@\n-old\n+new\n' \
+    > "$APK_FIXTURES/apk-valid/src/res/0001-fixture.patch"
+printf -- '--- a/smali/foo.smali\n+++ b/smali/foo.smali\n@@ -1 +1 @@\n-old\n+new\n' \
+    > "$APK_FIXTURES/apk-valid/src/smali/0001-fixture.patch"
+printf -- '--- a/other/foo.txt\n+++ b/other/foo.txt\n@@ -1 +1 @@\n-old\n+new\n' \
+    > "$APK_FIXTURES/apk-bad-prefix/src/other/0001-fixture.patch"
+printf -- '--- a/smali/foo.smali\n+++ b/smali/foo.smali\n@@ -1 +1 @@\n-old\n+new\n' \
+    > "$APK_FIXTURES/apk-bad-scope/src/res/0001-fixture.patch"
+cat > "$APK_FIXTURES/apk-valid/manifest.conf" <<'EOF'
+[patchset]
+id=apk-valid
+version=1
+description=APK scope valid fixture
+toolchain=oneui9-2026-12
+
+[profile fixture-profile]
+model=SM-TEST
+arch=arm64
+oneui=9
+fingerprint=test/fixture/fp
+
+[target apk-target]
+kind=apk
+path=/system/priv-app/Fixture/Fixture.apk
+sha256.fixture-profile=0000000000000000000000000000000000000000000000000000000000000000
+patch=src/res/0001-fixture.patch
+patch=src/smali/0001-fixture.patch
+EOF
+cat > "$APK_FIXTURES/apk-bad-prefix/manifest.conf" <<'EOF'
+[patchset]
+id=apk-bad-prefix
+version=1
+description=APK scope bad prefix fixture
+toolchain=oneui9-2026-12
+
+[profile fixture-profile]
+model=SM-TEST
+arch=arm64
+oneui=9
+fingerprint=test/fixture/fp
+
+[target apk-target]
+kind=apk
+path=/system/priv-app/Fixture/Fixture.apk
+sha256.fixture-profile=0000000000000000000000000000000000000000000000000000000000000000
+patch=src/other/0001-fixture.patch
+EOF
+cat > "$APK_FIXTURES/apk-bad-scope/manifest.conf" <<'EOF'
+[patchset]
+id=apk-bad-scope
+version=1
+description=APK scope header mismatch fixture
+toolchain=oneui9-2026-12
+
+[profile fixture-profile]
+model=SM-TEST
+arch=arm64
+oneui=9
+fingerprint=test/fixture/fp
+
+[target apk-target]
+kind=apk
+path=/system/priv-app/Fixture/Fixture.apk
+sha256.fixture-profile=0000000000000000000000000000000000000000000000000000000000000000
+patch=src/res/0001-fixture.patch
+EOF
+if "$ROOT/scripts/lint-manifest.sh" "$APK_FIXTURES/apk-valid/manifest.conf" >/dev/null 2>&1; then
+    ok "lint-manifest accepts scoped APK patches"
+else
+    bad "lint-manifest accepts scoped APK patches"
+fi
+if "$ROOT/scripts/lint-manifest.sh" "$APK_FIXTURES/apk-bad-prefix/manifest.conf" >/dev/null 2>&1; then
+    bad "lint-manifest rejects APK patch outside res/smali prefix"
+else
+    ok "lint-manifest rejects APK patch outside res/smali prefix"
+fi
+if "$ROOT/scripts/lint-manifest.sh" "$APK_FIXTURES/apk-bad-scope/manifest.conf" >/dev/null 2>&1; then
+    bad "lint-manifest rejects APK patch header outside scope"
+else
+    ok "lint-manifest rejects APK patch header outside scope"
+fi
+if manifest_runtime_check "$APK_FIXTURES/apk-bad-prefix/manifest.conf" \
+    "$APK_FIXTURES/apk-bad-prefix" "$CONTRACT" >/dev/null 2>&1; then
+    bad "manifest_runtime_check rejects APK patch outside res/smali prefix"
+else
+    ok "manifest_runtime_check rejects APK patch outside res/smali prefix"
+fi
+
 # Repository data invariants.
 DER_HEX=$(od -An -tx1 -v "$ROOT/keys/testkey.der" | tr -d ' \n')
 if grep -q "$DER_HEX" \
@@ -239,7 +360,7 @@ else
     bad "framework patch embeds keys/testkey.der"
 fi
 if grep -q 'ro.projectui.version' \
-    "$ROOT/module/patches/oneui9/settings-about/0001-add-projectui-version-preference.patch"; then
+    "$ROOT/module/patches/oneui9/settings-about/smali/0001-add-projectui-version-preference.patch"; then
     ok "Settings patch reads ro.projectui.version"
 else
     bad "Settings patch reads ro.projectui.version"

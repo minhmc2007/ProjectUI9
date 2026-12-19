@@ -123,3 +123,25 @@ safe_abs_path() {
     esac
     return 0
 }
+
+is_smali_dir_name() {
+    case "$1" in
+        smali) return 0 ;;
+        smali_classes*) isn=${1#smali_classes}; case "$isn" in ''|*[!0-9]*) return 1 ;; esac; [ "$isn" -ge 2 ] || return 1; return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+patch_scope_from_rel() {
+    psr_rel=$1
+    case "$psr_rel" in
+        */*/*) ;;
+        *) return 1 ;;
+    esac
+    psr_rest=${psr_rel#*/}
+    psr_scope=${psr_rest%%/*}
+    case "$psr_scope" in
+        res|smali) printf '%s\n' "$psr_scope"; return 0 ;;
+    esac
+    return 1
+}

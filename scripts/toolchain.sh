@@ -25,12 +25,17 @@ APKTOOL_URL=$(lock_val apktool_url)
 APKTOOL_SHA=$(lock_val apktool_sha256)
 SIGNER_URL=$(lock_val signer_url)
 SIGNER_SHA=$(lock_val signer_sha256)
+AAPT2_URL=$(lock_val aapt2_url)
+AAPT2_SHA=$(lock_val aapt2_sha256)
+AAPT2_BIN_SHA=$(lock_val aapt2_bin_sha256)
+AAPT2LIBS_URL=$(lock_val aapt2libs_url)
+AAPT2LIBS_SHA=$(lock_val aapt2libs_sha256)
 SMALI_URL=$(lock_val smali_url)
 SMALI_COMMIT=$(lock_val smali_commit)
 SMALI_VERSION=$(lock_val smali_version)
 PROGUARD_VERSION=$(lock_val smali_proguard_version)
 
-for v in CONTRACT JRE_URL JRE_SHA APKTOOL_URL APKTOOL_SHA SIGNER_URL SIGNER_SHA SMALI_URL SMALI_COMMIT SMALI_VERSION PROGUARD_VERSION; do
+for v in CONTRACT JRE_URL JRE_SHA APKTOOL_URL APKTOOL_SHA SIGNER_URL SIGNER_SHA AAPT2_URL AAPT2_SHA AAPT2_BIN_SHA AAPT2LIBS_URL AAPT2LIBS_SHA SMALI_URL SMALI_COMMIT SMALI_VERSION PROGUARD_VERSION; do
     eval "value=\$$v"
     [ -n "$value" ] || die "toolchain.lock is missing $v"
 done
@@ -65,14 +70,34 @@ fetch() {
 fetch "$JRE_URL" "$JRE_SHA" "$OUT/jre.tar.xz"
 fetch "$APKTOOL_URL" "$APKTOOL_SHA" "$OUT/apktool.jar"
 fetch "$SIGNER_URL" "$SIGNER_SHA" "$OUT/signer.jar"
+fetch "$AAPT2_URL" "$AAPT2_SHA" "$OUT/aapt2.deb"
+fetch "$AAPT2LIBS_URL" "$AAPT2LIBS_SHA" "$OUT/aapt2libs.tar.gz"
+
+if [ ! -f "$OUT/aapt2" ] || [ "$(sha256_file "$OUT/aapt2")" != "$AAPT2_BIN_SHA" ]; then
+    echo "toolchain: extracting aapt2 from Termux package"
+    AAPT2_TMP=$(mktemp -d "$OUT/aapt2-extract.XXXXXX")
+    if ! ar p "$OUT/aapt2.deb" data.tar.xz | tar -xJf - -C "$AAPT2_TMP" ./data/data/com.termux/files/usr/bin/aapt2; then
+        rm -rf "$AAPT2_TMP"
+        die "failed to extract aapt2 from $OUT/aapt2.deb"
+    fi
+    cp "$AAPT2_TMP/data/data/com.termux/files/usr/bin/aapt2" "$OUT/aapt2.tmp"
+    rm -rf "$AAPT2_TMP"
+    actual=$(sha256_file "$OUT/aapt2.tmp")
+    if [ "$actual" != "$AAPT2_BIN_SHA" ]; then
+        rm -f "$OUT/aapt2.tmp"
+        die "aapt2 binary checksum mismatch: expected $AAPT2_BIN_SHA, got $actual"
+    fi
+    chmod 755 "$OUT/aapt2.tmp"
+    mv "$OUT/aapt2.tmp" "$OUT/aapt2"
+fi
 
 # Small Java helper used on device and by validation for ZIP/DEX manipulation.
 HELPER_CLASSES="$OUT/helper-classes"
 HELPER_JAR="$OUT/helper.jar"
 rm -rf "$HELPER_CLASSES"
 mkdir -p "$HELPER_CLASSES"
-javac --release 8 -Xlint:-options -d "$HELPER_CLASSES" \
-    "$ROOT/helper/Repack.java" "$ROOT/helper/SplitDex.java"
+javac --release 8 -Xlint:-options -cp "$OUT/apktool.jar" -d "$HELPER_CLASSES" \
+    "$ROOT/helper/Repack.java" "$ROOT/helper/SplitDex.java" "$ROOT/helper/PublicizeFramework.java"
 find "$HELPER_CLASSES" -type f -exec touch -d '2009-01-01T00:00:00Z' {} +
 rm -f "$HELPER_JAR.tmp"
 (
@@ -147,7 +172,7 @@ else
     echo "toolchain: reusing built smali.jar and baksmali.jar"
 fi
 
-for f in jre.tar.xz apktool.jar signer.jar helper.jar jre_untag.so smali.jar baksmali.jar; do
+for f in jre.tar.xz apktool.jar signer.jar aapt2 aapt2libs.tar.gz helper.jar jre_untag.so smali.jar baksmali.jar; do
     [ -s "$OUT/$f" ] || die "missing toolchain output $OUT/$f"
 done
 

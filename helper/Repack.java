@@ -56,6 +56,10 @@ public final class Repack {
         return ext.equals("sf") || ext.equals("rsa") || ext.equals("dsa") || ext.equals("ec");
     }
 
+    private static boolean isResourceOverlayEntry(String name) {
+        return name.equals("resources.arsc") || name.startsWith("res/");
+    }
+
     private static byte[] alignExtra(long startOffset, String name) {
         int nameLen = name.getBytes(StandardCharsets.UTF_8).length;
         int extraLen = 4;
@@ -100,6 +104,7 @@ public final class Repack {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         String input = null;
         String output = null;
+        String overlay = null;
         boolean removeSignatures = false;
         LinkedHashMap<String, String> replace = new LinkedHashMap<>();
         for (int i = 0; i < args.length; i++) {
@@ -108,6 +113,8 @@ public final class Repack {
                 input = args[++i];
             } else if (a.equals("--output") && i + 1 < args.length) {
                 output = args[++i];
+            } else if (a.equals("--overlay") && i + 1 < args.length) {
+                overlay = args[++i];
             } else if (a.equals("--remove-signatures")) {
                 removeSignatures = true;
             } else if (a.equals("--replace") && i + 1 < args.length) {
@@ -122,16 +129,29 @@ public final class Repack {
             }
         }
         if (input == null || output == null) {
-            throw new IllegalArgumentException("usage: Repack --input in --output out [--remove-signatures] [--replace entry=file]...");
+            throw new IllegalArgumentException("usage: Repack --input in --output out [--remove-signatures] [--overlay apk] [--replace entry=file]...");
         }
         Path outPath = Paths.get(output);
         if (outPath.getParent() != null) {
             Files.createDirectories(outPath.getParent());
         }
+        ZipFile overlayZip = overlay == null ? null : new ZipFile(overlay);
         try (ZipFile zin = new ZipFile(input);
              CountingOutputStream counting = new CountingOutputStream(new BufferedOutputStream(
                      Files.newOutputStream(outPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)));
              ZipOutputStream zos = new ZipOutputStream(counting)) {
+            LinkedHashMap<String, ZipEntry> overlayEntries = new LinkedHashMap<>();
+            if (overlayZip != null) {
+                Enumeration<? extends ZipEntry> oen = overlayZip.entries();
+                while (oen.hasMoreElements()) {
+                    ZipEntry oe = oen.nextElement();
+                    if (oe.isDirectory() || !isResourceOverlayEntry(oe.getName())) {
+                        continue;
+                    }
+                    overlayEntries.put(oe.getName(), oe);
+                }
+            }
+            LinkedHashMap<String, Integer> stockMethods = new LinkedHashMap<>();
             zos.setLevel(Deflater.DEFAULT_COMPRESSION);
             Enumeration<? extends ZipEntry> en = zin.entries();
             while (en.hasMoreElements()) {
@@ -140,7 +160,11 @@ public final class Repack {
                 if (removeSignatures && isSignatureEntry(name)) {
                     continue;
                 }
-                if (replace.containsKey(name)) {
+                int stockMethod = e.getMethod() == ZipEntry.STORED ? ZipEntry.STORED : ZipEntry.DEFLATED;
+                if (!e.isDirectory()) {
+                    stockMethods.put(name, stockMethod);
+                }
+                if (replace.containsKey(name) || overlayEntries.containsKey(name)) {
                     continue;
                 }
                 if (e.isDirectory()) {
@@ -154,7 +178,7 @@ public final class Repack {
                 try (InputStream in = zin.getInputStream(e)) {
                     data = readAll(in);
                 }
-                int method = e.getMethod() == ZipEntry.STORED ? ZipEntry.STORED : ZipEntry.DEFLATED;
+                int method = stockMethod;
                 long crc = -1;
                 if (method == ZipEntry.STORED) {
                     CRC32 c = new CRC32();
@@ -168,8 +192,38 @@ public final class Repack {
                 CRC32 c = new CRC32();
                 c.update(data);
                 String n = r.getKey();
-                int method = n.endsWith(".dex") ? ZipEntry.STORED : ZipEntry.DEFLATED;
+                int method = n.endsWith(".dex") || n.equals("resources.arsc") ? ZipEntry.STORED : ZipEntry.DEFLATED;
                 writeEntry(counting, zos, n, data, method, c.getValue());
+            }
+            for (Map.Entry<String, ZipEntry> oe : overlayEntries.entrySet()) {
+                String name = oe.getKey();
+                if (replace.containsKey(name)) {
+                    continue;
+                }
+                ZipEntry e = oe.getValue();
+                byte[] data;
+                try (InputStream in = overlayZip.getInputStream(e)) {
+                    data = readAll(in);
+                }
+                int method;
+                if (name.equals("resources.arsc") || name.endsWith(".dex")) {
+                    method = ZipEntry.STORED;
+                } else if (stockMethods.containsKey(name)) {
+                    method = stockMethods.get(name);
+                } else {
+                    method = e.getMethod() == ZipEntry.STORED ? ZipEntry.STORED : ZipEntry.DEFLATED;
+                }
+                long crc = -1;
+                if (method == ZipEntry.STORED) {
+                    CRC32 c = new CRC32();
+                    c.update(data);
+                    crc = c.getValue();
+                }
+                writeEntry(counting, zos, name, data, method, crc);
+            }
+        } finally {
+            if (overlayZip != null) {
+                overlayZip.close();
             }
         }
     }

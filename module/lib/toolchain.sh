@@ -15,10 +15,11 @@ BAKSMALI_JAR=""
 REPACK_JAR=""
 SIGNER_JAR=""
 KEYSTORE=""
+AAPT2_CMD=""
 
 toolchain_init_install() {
     tii_tools="$MODPATH/tools"
-    for tii_f in jre.tar.xz apktool.jar smali.jar baksmali.jar signer.jar helper.jar jre_untag.so testkey.jks; do
+    for tii_f in jre.tar.xz apktool.jar aapt2 aapt2libs.tar.gz smali.jar baksmali.jar signer.jar helper.jar jre_untag.so testkey.jks; do
         if [ ! -f "$tii_tools/$tii_f" ]; then
             set_error toolchain "module toolchain is missing tools/$tii_f"
             return 1
@@ -75,6 +76,34 @@ toolchain_init_install() {
         set_error toolchain "on-device Java runtime failed to start: $LAST_ERROR_REASON" "$LAST_ERROR_COMMAND" "$LAST_ERROR_EXIT" "$LAST_ERROR_OUTPUT_FILE"
         return 1
     fi
+
+    tii_aapt2="$WORKSPACE/tools/aapt2"
+    tii_aapt2_dir="$WORKSPACE/tools/aapt2-libs"
+    tii_aapt2_wrapper="$WORKSPACE/tools/aapt2-wrapper"
+    if ! cp "$tii_tools/aapt2" "$tii_aapt2"; then
+        set_error toolchain "failed to copy tools/aapt2 into workspace"
+        return 1
+    fi
+    chmod 755 "$tii_aapt2" 2>/dev/null || true
+    if ! bb tar -xzf "$tii_tools/aapt2libs.tar.gz" -C "$WORKSPACE/tools" 2>> "$tii_log"; then
+        set_error toolchain "failed to extract tools/aapt2libs.tar.gz" "tar -xzf aapt2libs.tar.gz" "?" "$tii_log"
+        return 1
+    fi
+    if [ ! -d "$tii_aapt2_dir" ]; then
+        set_error toolchain "aapt2 runtime libraries directory missing after extraction"
+        return 1
+    fi
+    {
+        printf '%s\n' '#!/system/bin/sh'
+        printf 'export LD_LIBRARY_PATH="%s${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n' "$tii_aapt2_dir"
+        printf 'exec "%s" "$@"\n' "$tii_aapt2"
+    } > "$tii_aapt2_wrapper"
+    chmod 755 "$tii_aapt2_wrapper" 2>/dev/null || true
+    AAPT2_CMD="$tii_aapt2_wrapper"
+    if ! run_tool toolchain-aapt2 "$AAPT2_CMD" version; then
+        set_error toolchain "on-device aapt2 failed to start: $LAST_ERROR_REASON" "$LAST_ERROR_COMMAND" "$LAST_ERROR_EXIT" "$LAST_ERROR_OUTPUT_FILE"
+        return 1
+    fi
     return 0
 }
 
@@ -99,6 +128,13 @@ toolchain_init_host() {
     REPACK_JAR="$tih_tools/helper.jar"
     SIGNER_JAR="$tih_tools/signer.jar"
     KEYSTORE="$tih_root/keys/testkey.jks"
+    if [ -n "${HOST_AAPT2:-}" ]; then
+        AAPT2_CMD="$HOST_AAPT2"
+    elif command -v aapt2 >/dev/null 2>&1; then
+        AAPT2_CMD=$(command -v aapt2)
+    else
+        AAPT2_CMD="aapt2"
+    fi
     if ! command -v "$JAVA_CMD" >/dev/null 2>&1; then
         set_error toolchain "host Java command not found: $JAVA_CMD"
         return 1

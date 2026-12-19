@@ -6,12 +6,34 @@ LAST_CONFLICT_LOCATION=""
 
 patch_headers_safe() {
     awk '
-        /^--- / || /^\+\+\+ / {
+        /^--- / {
             p = $0
-            sub(/^(---|\+\+\+) /, "", p)
+            sub(/^--- /, "", p)
             sub(/\r$/, "", p)
             sub(/\t.*$/, "", p)
-            if (p !~ /^[ab]\//) {
+            if (p == "/dev/null") next
+            if (p !~ /^a\//) {
+                print "invalid header path: " p
+                bad = 1
+                next
+            }
+            if (p ~ /(^|\/)\.\.(\/|$)/) {
+                print "path traversal in header: " p
+                bad = 1
+                next
+            }
+        }
+        /^\+\+\+ / {
+            p = $0
+            sub(/^\+\+\+ /, "", p)
+            sub(/\r$/, "", p)
+            sub(/\t.*$/, "", p)
+            if (p == "/dev/null") {
+                print "file deletion patches are not supported"
+                bad = 1
+                next
+            }
+            if (p !~ /^b\//) {
                 print "invalid header path: " p
                 bad = 1
                 next
@@ -24,6 +46,63 @@ patch_headers_safe() {
         }
         END { exit bad }
     ' "$1"
+}
+
+patch_header_paths() {
+    awk '
+        /^--- / || /^\+\+\+ / {
+            p = $0
+            sub(/^(---|\+\+\+) /, "", p)
+            sub(/\r$/, "", p)
+            sub(/\t.*$/, "", p)
+            if (p == "/dev/null") next
+            sub(/^[ab]\//, "", p)
+            if (p != "") print p
+        }
+    ' "$1"
+}
+
+patch_new_paths() {
+    awk '
+        /^--- / {
+            p = $0
+            sub(/^--- /, "", p)
+            sub(/\r$/, "", p)
+            sub(/\t.*$/, "", p)
+            next_nul = (p == "/dev/null")
+            next
+        }
+        /^\+\+\+ / && next_nul {
+            p = $0
+            sub(/^\+\+\+ /, "", p)
+            sub(/\r$/, "", p)
+            sub(/\t.*$/, "", p)
+            sub(/^b\//, "", p)
+            if (p != "" && p != "/dev/null") print p
+            next_nul = 0
+        }
+    ' "$1"
+}
+
+patch_scope_allows() {
+    psa_scope=$1
+    psa_path=$2
+    case "$psa_scope" in
+        res)
+            case "$psa_path" in
+                res/*) return 0 ;;
+                *) return 1 ;;
+            esac
+            ;;
+        smali)
+            psa_top=${psa_path%%/*}
+            [ "$psa_top" != "$psa_path" ] || return 1
+            is_smali_dir_name "$psa_top"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
 }
 
 patch_touched_paths() {
@@ -44,6 +123,7 @@ apply_patch_file() {
     ap_dir=$2
     ap_patch=$3
     ap_touched=$4
+    ap_scope=${5:-}
     LAST_CONFLICT_LOCATION=""
 
     if [ ! -f "$ap_patch" ]; then
@@ -58,6 +138,24 @@ apply_patch_file() {
         return 1
     fi
     rm -f "$ap_check"
+
+    if [ -n "$ap_scope" ]; then
+        ap_bad=""
+        patch_header_paths "$ap_patch" > "$WORKSPACE/plan/.scope.$$"
+        while IFS= read -r ap_path; do
+            [ -n "$ap_path" ] || continue
+            if ! patch_scope_allows "$ap_scope" "$ap_path"; then
+                ap_bad=$ap_path
+                break
+            fi
+        done < "$WORKSPACE/plan/.scope.$$"
+        rm -f "$WORKSPACE/plan/.scope.$$"
+        if [ -n "$ap_bad" ]; then
+            LAST_CONFLICT_LOCATION="path '$ap_bad' is outside $ap_scope scope"
+            set_error "$ap_stage" "patch $(basename -- "$ap_patch") has invalid scope: $LAST_CONFLICT_LOCATION"
+            return 1
+        fi
+    fi
 
     if [ "$PATCH_FLAGS_DETECTED" -eq 0 ]; then
         if [ -n "$BUSYBOX" ]; then
@@ -87,6 +185,18 @@ apply_patch_file() {
         fi
         ap_in_patch=$ap_tmp_patch
     fi
+
+    patch_new_paths "$ap_patch" > "$WORKSPACE/plan/.new.$$"
+    while IFS= read -r ap_new; do
+        [ -n "$ap_new" ] || continue
+        if ! mkdir -p "$ap_dir/$(dirname -- "$ap_new")" 2>/dev/null; then
+            rm -f "$WORKSPACE/plan/.new.$$"
+            [ -z "$ap_tmp_patch" ] || rm -f "$ap_tmp_patch"
+            set_error "$ap_stage" "cannot create parent directory for new file: $ap_new"
+            return 1
+        fi
+    done < "$WORKSPACE/plan/.new.$$"
+    rm -f "$WORKSPACE/plan/.new.$$"
 
     if [ -n "$BUSYBOX" ]; then
         run_tool "$ap_stage-dry" sh -c 'cd "$1" || exit 125; bb=$2; shift 2; exec "$bb" patch "$@"' sh "$ap_dir" "$BUSYBOX" -p1 $PATCH_BATCH_OPT --dry-run -i "$ap_in_patch"

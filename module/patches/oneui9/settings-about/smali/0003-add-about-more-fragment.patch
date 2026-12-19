@@ -1,0 +1,507 @@
+--- /dev/null
++++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder.smali
+@@ -0,0 +1,439 @@
++.class public final Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;
++.super Ljava/lang/Object;
++.source "ProjectUiAboutBinder.java"
++
++# direct methods
++.method public constructor <init>()V
++    .locals 0
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method private static findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++    .locals 1
++
++    invoke-virtual {p1, p2, p3, p4}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v0
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->findViewById(I)Landroid/view/View;
++
++    move-result-object v0
++
++    check-cast v0, Landroid/widget/TextView;
++
++    return-object v0
++.end method
++
++.method public static bind(Landroid/view/View;)V
++    .locals 3
++
++    if-nez p0, :cond_ok
++
++    return-void
++
++    :cond_ok
++    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    if-nez v0, :cond_ctx
++
++    return-void
++
++    :cond_ctx
++    invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v1
++
++    invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-static {p0, v0, v1, v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->bindHero(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++
++    invoke-static {p0, v0, v1, v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->bindStorage(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++
++    invoke-static {p0, v0, v1, v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->bindSpecs(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++
++    return-void
++.end method
++
++.method private static bindHero(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++    .locals 6
++
++    const-string v0, "projectui_about_brand"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_brand
++
++    const-string/jumbo v1, "ro.projectui.version"
++
++    invoke-static {v1}, Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    const-string v2, "projectui_about_brand"
++
++    const-string v3, "string"
++
++    invoke-virtual {p2, v2, v3, p3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v2
++
++    if-eqz v2, :cond_brand_fallback
++
++    const/4 v3, 0x1
++
++    new-array v3, v3, [Ljava/lang/Object;
++
++    const/4 v4, 0x0
++
++    aput-object v1, v3, v4
++
++    invoke-virtual {p1, v2, v3}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object v1
++
++    goto :cond_brand_set
++
++    :cond_brand_fallback
++    new-instance v3, Ljava/lang/StringBuilder;
++
++    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v4, "ProjectUI "
++
++    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    :cond_brand_set
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_brand
++    const-string v0, "projectui_about_model_name"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_model
++
++    new-instance v1, Lcom/samsung/android/settings/deviceinfo/aboutphone/ModelNameGetter;
++
++    invoke-direct {v1, p1}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ModelNameGetter;-><init>(Landroid/content/Context;)V
++
++    invoke-virtual {v1}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ModelNameGetter;->getModelName()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_model
++    const-string v0, "projectui_about_os_version"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_os
++
++    new-instance v1, Lcom/samsung/android/settings/deviceinfo/softwareinfo/OneUIVersionPreferenceController;
++
++    const-string/jumbo v2, "projectui_about_oneui"
++
++    invoke-direct {v1, p1, v2}, Lcom/samsung/android/settings/deviceinfo/softwareinfo/OneUIVersionPreferenceController;-><init>(Landroid/content/Context;Ljava/lang/String;)V
++
++    invoke-virtual {v1}, Lcom/samsung/android/settings/deviceinfo/softwareinfo/OneUIVersionPreferenceController;->getSummary()Ljava/lang/CharSequence;
++
++    move-result-object v1
++
++    const/4 v2, 0x1
++
++    new-array v2, v2, [Ljava/lang/Object;
++
++    const/4 v3, 0x0
++
++    aput-object v1, v2, v3
++
++    const v4, 0x7f152f6f
++
++    invoke-virtual {p1, v4, v2}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object v1
++
++    const/4 v2, 0x1
++
++    new-array v2, v2, [Ljava/lang/Object;
++
++    const/4 v3, 0x0
++
++    sget-object v4, Landroid/os/Build$VERSION;->RELEASE:Ljava/lang/String;
++
++    aput-object v4, v2, v3
++
++    const v4, 0x7f1536a8
++
++    invoke-virtual {p1, v4, v2}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object v2
++
++    new-instance v3, Ljava/lang/StringBuilder;
++
++    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
++
++    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    const-string v4, " \u00b7 "
++
++    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_os
++    return-void
++.end method
++
++.method private static bindSpecs(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++    .locals 5
++
++    const-string v0, "projectui_about_processor"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_cpu
++
++    sget-object v1, Landroid/os/Build;->SOC_MODEL:Ljava/lang/String;
++
++    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_cpu_set
++
++    sget-object v1, Landroid/os/Build;->HARDWARE:Ljava/lang/String;
++
++    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_cpu_set
++
++    sget-object v1, Landroid/os/Build;->BOARD:Ljava/lang/String;
++
++    :cond_cpu_set
++    if-eqz v1, :cond_cpu_blank
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    goto :cond_cpu
++
++    :cond_cpu_blank
++    const-string v1, "-"
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_cpu
++    const-string v0, "projectui_about_battery"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_battery
++
++    new-instance v1, Lcom/samsung/android/settings/deviceinfo/batteryinfo/BatteryInfoCapacityPreferenceController;
++
++    const-string/jumbo v2, "projectui_about_battery"
++
++    invoke-direct {v1, p1, v2}, Lcom/samsung/android/settings/deviceinfo/batteryinfo/BatteryInfoCapacityPreferenceController;-><init>(Landroid/content/Context;Ljava/lang/String;)V
++
++    invoke-virtual {v1}, Lcom/samsung/android/settings/deviceinfo/batteryinfo/BatteryInfoCapacityPreferenceController;->getSummary()Ljava/lang/CharSequence;
++
++    move-result-object v1
++
++    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v2
++
++    if-nez v2, :cond_battery_set
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    goto :cond_battery
++
++    :cond_battery_set
++    const-string v1, "-"
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_battery
++    const-string v0, "projectui_about_ram"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_ram
++
++    const-string/jumbo v1, "activity"
++
++    invoke-virtual {p1, v1}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object v1
++
++    check-cast v1, Landroid/app/ActivityManager;
++
++    new-instance v2, Landroid/app/ActivityManager$MemoryInfo;
++
++    invoke-direct {v2}, Landroid/app/ActivityManager$MemoryInfo;-><init>()V
++
++    invoke-virtual {v1, v2}, Landroid/app/ActivityManager;->getMemoryInfo(Landroid/app/ActivityManager$MemoryInfo;)V
++
++    iget-wide v3, v2, Landroid/app/ActivityManager$MemoryInfo;->totalMem:J
++
++    invoke-static {p1, v3, v4}, Landroid/text/format/Formatter;->formatShortFileSize(Landroid/content/Context;J)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_ram
++    return-void
++.end method
++
++.method private static bindStorage(Landroid/view/View;Landroid/content/Context;Landroid/content/res/Resources;Ljava/lang/String;)V
++    .locals 10
++
++    const-string v0, "projectui_about_storage_value"
++
++    const-string v1, "id"
++
++    invoke-static {p0, p2, v0, v1, p3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->findText(Landroid/view/View;Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    const-string/jumbo v1, "projectui_about_storage_bar"
++
++    const-string v2, "id"
++
++    invoke-virtual {p2, v1, v2, p3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v1
++
++    invoke-virtual {p0, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
++
++    move-result-object v1
++
++    check-cast v1, Landroid/widget/ProgressBar;
++
++    const-string/jumbo v2, "storage"
++
++    invoke-virtual {p1, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object v2
++
++    check-cast v2, Landroid/os/storage/StorageManager;
++
++    new-instance v3, Lcom/android/settingslib/deviceinfo/StorageManagerVolumeProvider;
++
++    invoke-direct {v3, v2}, Lcom/android/settingslib/deviceinfo/StorageManagerVolumeProvider;-><init>(Landroid/os/storage/StorageManager;)V
++
++    invoke-static {v3}, Lcom/android/settingslib/deviceinfo/PrivateStorageInfo;->getPrivateStorageInfo(Lcom/android/settingslib/deviceinfo/StorageManagerVolumeProvider;)Lcom/android/settingslib/deviceinfo/PrivateStorageInfo;
++
++    move-result-object v2
++
++    if-nez v2, :cond_info
++
++    return-void
++
++    :cond_info
++    iget-wide v4, v2, Lcom/android/settingslib/deviceinfo/PrivateStorageInfo;->freeBytes:J
++
++    iget-wide v6, v2, Lcom/android/settingslib/deviceinfo/PrivateStorageInfo;->totalBytes:J
++
++    const-wide/16 v8, 0x0
++
++    cmp-long v2, v6, v8
++
++    if-gtz v2, :cond_total
++
++    return-void
++
++    :cond_total
++    sub-long v8, v6, v4
++
++    invoke-static {p1, v8, v9}, Landroid/text/format/Formatter;->formatShortFileSize(Landroid/content/Context;J)Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-static {p1, v6, v7}, Landroid/text/format/Formatter;->formatShortFileSize(Landroid/content/Context;J)Ljava/lang/String;
++
++    move-result-object v3
++
++    if-eqz v0, :cond_bar
++
++    new-instance v4, Ljava/lang/StringBuilder;
++
++    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
++
++    invoke-virtual {v4, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    const-string v5, " / "
++
++    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v4, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v4
++
++    invoke-virtual {v0, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    :cond_bar
++    if-eqz v1, :cond_done
++
++    const-wide/16 v4, 0x64
++
++    mul-long/2addr v8, v4
++
++    div-long/2addr v8, v6
++
++    long-to-int v8, v8
++
++    invoke-virtual {v1, v8}, Landroid/widget/ProgressBar;->setProgress(I)V
++
++    :cond_done
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutMoreFragment.smali
+@@ -0,0 +1,62 @@
++.class public Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutMoreFragment;
++.super Lcom/android/settings/dashboard/DashboardFragment;
++.source "ProjectUiAboutMoreFragment.java"
++
++# direct methods
++.method public constructor <init>()V
++    .locals 0
++
++    invoke-direct {p0}, Lcom/android/settings/dashboard/DashboardFragment;-><init>()V
++
++    return-void
++.end method
++
++# virtual methods
++.method public final getLogTag()Ljava/lang/String;
++    .locals 1
++
++    const-string p0, "ProjectUiAboutMoreFragment"
++
++    return-object p0
++.end method
++
++.method public final getMetricsCategory()I
++    .locals 1
++
++    const/16 p0, 0x28
++
++    return p0
++.end method
++
++.method public final getPreferenceScreenResId()I
++    .locals 4
++
++    invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    if-nez v0, :cond_ok
++
++    const/4 v0, 0x0
++
++    return v0
++
++    :cond_ok
++    invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v1
++
++    const-string v2, "projectui_about_more"
++
++    const-string v3, "xml"
++
++    invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {v1, v2, v3, v0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v0
++
++    return v0
++.end method
