@@ -89,6 +89,7 @@ grep -q "^version=$VERSION$" "$stage/module.prop" || die "module.prop version ge
 } > "$stage/system.prop"
 
 cp "$ROOT/module/customize.sh" "$stage/customize.sh"
+cp "$ROOT/module/post-fs-data.sh" "$stage/post-fs-data.sh"
 cp "$ROOT/module/lib/"*.sh "$stage/lib/"
 cp -R "$ROOT/module/patches/." "$stage/patches/"
 
@@ -116,7 +117,7 @@ for jar in $(find "$stage" -type f -name '*.jar' -printf '%P\n' | LC_ALL=C sort)
     esac
 done
 
-chmod 755 "$stage/customize.sh" "$stage/lib/"*.sh
+chmod 755 "$stage/customize.sh" "$stage/post-fs-data.sh" "$stage/lib/"*.sh
 find "$stage/lib" -type f -exec chmod 644 {} +
 find "$stage/patches" -type f -exec chmod 644 {} +
 find "$stage/tools" -type f -exec chmod 644 {} +
