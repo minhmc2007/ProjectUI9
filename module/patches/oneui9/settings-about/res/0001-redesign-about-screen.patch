@@ -1,48 +1,38 @@
 --- a/res/layout/sec_device_info_settings_header.xml
 +++ b/res/layout/sec_device_info_settings_header.xml
-@@ -1,20 +1,54 @@
+@@ -1,20 +1,44 @@
  <?xml version="1.0" encoding="utf-8"?>
 -<androidx.constraintlayout.widget.ConstraintLayout android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingVertical="@dimen/header_view_padding_vertical"
-+<androidx.constraintlayout.widget.ConstraintLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingTop="4.0dip" android:paddingBottom="16.0dip"
++<androidx.constraintlayout.widget.ConstraintLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingTop="12.0dip" android:paddingBottom="6.0dip"
    xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
 -    <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/device_container" android:layout_width="0.0dip" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/device_container_padding_horizontal" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent">
 -        <ImageView android:id="@id/device_image" android:visibility="gone" android:layout_width="@dimen/device_image_size" android:layout_height="@dimen/device_image_size" android:layout_marginHorizontal="@dimen/device_image_margin_horizontal" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" />
 -        <LinearLayout android:gravity="start" android:id="@id/device_name_container" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/device_name_margin_bottom" android:layout_marginStart="@dimen/device_name_text_margin_start" app:layout_constraintBottom_toTopOf="@id/device_info_container" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@id/device_image" app:layout_constraintTop_toTopOf="parent" app:layout_constraintVertical_chainStyle="packed">
 -            <TextView android:id="@id/device_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device name" android:drawablePadding="@dimen/device_name_drawable_padding" android:drawableEnd="@drawable/ic_edit_rename_pencil" style="@style/device_info_txt_device_name" />
-+    <LinearLayout android:orientation="vertical" android:id="@+id/projectui_about_content" android:layout_width="0.0dip" android:layout_height="wrap_content" android:paddingHorizontal="16.0dip" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent">
-+        <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:paddingStart="20.0dip" android:paddingTop="22.0dip" android:paddingEnd="20.0dip" android:paddingBottom="22.0dip" android:background="@drawable/projectui_about_hero_bg" android:layout_width="fill_parent" android:layout_height="wrap_content">
-+            <TextView android:textSize="12.0sp" android:textColor="@color/basic_token_sys_primary" android:fontFamily="sec" android:textFontWeight="600" android:letterSpacing="0.08" android:id="@+id/projectui_about_brand" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-+            <TextView android:textSize="26.0sp" android:textStyle="bold" android:textColor="@color/basic_token_sys_on_surface_container_highest" android:gravity="center_horizontal" android:ellipsize="end" android:fontFamily="sec" android:textFontWeight="700" android:id="@+id/projectui_about_model_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4.0dip" android:maxLines="2" />
-+            <TextView android:textSize="13.0sp" android:textColor="@color/basic_token_sys_on_surface_container" android:gravity="center_horizontal" android:fontFamily="sec" android:textFontWeight="400" android:id="@+id/projectui_about_os_version" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6.0dip" />
++    <LinearLayout android:orientation="vertical" android:id="@+id/projectui_about_content" android:layout_width="0.0dip" android:layout_height="wrap_content" android:paddingHorizontal="24.0dip" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent">
++        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingTop="4.0dip" android:paddingBottom="10.0dip" android:baselineAligned="false">
++            <ImageView android:id="@+id/projectui_about_icon" android:layout_width="36.0dip" android:layout_height="36.0dip" android:src="@drawable/ic_settings_about_device_filled" android:importantForAccessibility="no" />
++            <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="14.0dip" android:layout_weight="1.0">
++                <TextView android:id="@id/device_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:text="@string/APKTOOL_DUMMYVAL_0x7f151e5b" android:drawablePadding="@dimen/device_name_drawable_padding" android:drawableEnd="@drawable/ic_edit_rename_pencil" style="@style/device_info_txt_device_name" />
++                <TextView android:id="@+id/projectui_about_version" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" android:textSize="12.0sp" android:textColor="@color/device_info_info_chart_text_color" android:fontFamily="sec" android:textFontWeight="400" />
++            </LinearLayout>
 +        </LinearLayout>
-+        <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dip" android:baselineAligned="false">
-+            <LinearLayout android:orientation="vertical" android:padding="16.0dip" android:background="@drawable/projectui_about_card_bg" android:id="@+id/projectui_about_device_name_card" android:layout_width="0.0dip" android:layout_height="match_parent" android:minHeight="118.0dip" android:layout_weight="1.0">
-+                <TextView android:textSize="@dimen/info_item_title_text_size" android:textColor="@color/device_info_info_chart_text_color" android:fontFamily="sec" android:textFontWeight="400" android:text="@string/APKTOOL_DUMMYVAL_0x7f151e5b" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-+                <TextView android:textSize="15.0sp" android:drawablePadding="6.0dip" android:ellipsize="end" android:id="@id/device_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:maxLines="2" android:drawableEnd="@drawable/ic_edit_rename_pencil" style="@style/device_info_txt_device_name" />
-+            </LinearLayout>
-+            <Space android:layout_width="12.0dip" android:layout_height="match_parent" />
-+            <LinearLayout android:orientation="vertical" android:padding="16.0dip" android:background="@drawable/projectui_about_card_bg" android:layout_width="0.0dip" android:layout_height="match_parent" android:minHeight="118.0dip" android:layout_weight="1.0">
-+                <ProgressBar android:id="@+id/projectui_about_storage_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="fill_parent" android:layout_height="6.0dip" android:max="100" android:progressDrawable="@drawable/projectui_about_storage_progress" />
-+                <Space android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
-+                <TextView android:textSize="@dimen/info_item_title_text_size" android:textColor="@color/device_info_info_chart_text_color" android:fontFamily="sec" android:textFontWeight="400" android:text="@string/APKTOOL_DUMMYVAL_0x7f152fb0" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-+                <TextView android:textSize="15.0sp" android:textColor="@color/basic_token_sys_on_surface_container_highest" android:ellipsize="end" android:fontFamily="sec" android:textFontWeight="600" android:id="@+id/projectui_about_storage_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:maxLines="2" />
-+            </LinearLayout>
++        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="@dimen/info_item_padding_vertical" android:baselineAligned="false">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f152fb0" style="@style/device_info_txt_info_chart_title" />
++            <TextView android:id="@+id/projectui_about_storage_value" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="12.0dip" android:layout_weight="1.0" android:gravity="end" android:ellipsize="end" android:maxLines="1" style="@style/device_info_txt_info_chart_content" />
++        </LinearLayout>
++        <ProgressBar android:id="@+id/projectui_about_storage_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="fill_parent" android:layout_height="4.0dip" android:layout_marginBottom="8.0dip" android:max="100" android:progressDrawable="@drawable/projectui_about_storage_progress" />
++        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="@dimen/info_item_padding_vertical" android:baselineAligned="false">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1522b3" style="@style/device_info_txt_info_chart_title" />
++            <TextView android:id="@+id/projectui_about_processor" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="12.0dip" android:layout_weight="1.0" android:gravity="end" android:ellipsize="end" android:maxLines="2" style="@style/device_info_txt_info_chart_content" />
          </LinearLayout>
-+        <LinearLayout android:orientation="vertical" android:paddingHorizontal="18.0dip" android:background="@drawable/projectui_about_card_bg" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dip">
-+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="14.0dip" android:paddingBottom="14.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
-+                <TextView android:textSize="14.0sp" android:textColor="@color/basic_token_sys_on_surface_container_highest" android:fontFamily="sec" android:textFontWeight="600" android:text="@string/APKTOOL_DUMMYVAL_0x7f1522b3" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" />
-+                <TextView android:textSize="13.0sp" android:textColor="@color/basic_token_sys_on_surface_container" android:gravity="end" android:ellipsize="end" android:fontFamily="sec" android:id="@+id/projectui_about_processor" android:layout_width="0.0dip" android:layout_height="wrap_content" android:maxLines="2" android:layout_weight="1.2" />
-+            </LinearLayout>
-+            <View android:background="@color/basic_token_sys_outline_low" android:layout_width="fill_parent" android:layout_height="1.0dip" />
-+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="14.0dip" android:paddingBottom="14.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
-+                <TextView android:textSize="14.0sp" android:textColor="@color/basic_token_sys_on_surface_container_highest" android:fontFamily="sec" android:textFontWeight="600" android:text="@string/APKTOOL_DUMMYVAL_0x7f1522e6" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" />
-+                <TextView android:textSize="13.0sp" android:textColor="@color/basic_token_sys_on_surface_container" android:gravity="end" android:fontFamily="sec" android:id="@+id/projectui_about_battery" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-+            </LinearLayout>
-+            <View android:background="@color/basic_token_sys_outline_low" android:layout_width="fill_parent" android:layout_height="1.0dip" />
-+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="14.0dip" android:paddingBottom="14.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
-+                <TextView android:textSize="14.0sp" android:textColor="@color/basic_token_sys_on_surface_container_highest" android:fontFamily="sec" android:textFontWeight="600" android:text="@string/APKTOOL_DUMMYVAL_0x7f151788" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" />
-+                <TextView android:textSize="13.0sp" android:textColor="@color/basic_token_sys_on_surface_container" android:gravity="end" android:fontFamily="sec" android:id="@+id/projectui_about_ram" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-+            </LinearLayout>
++        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="@dimen/info_item_padding_vertical" android:baselineAligned="false">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1522e6" style="@style/device_info_txt_info_chart_title" />
++            <TextView android:id="@+id/projectui_about_battery" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="12.0dip" android:layout_weight="1.0" android:gravity="end" android:ellipsize="end" android:maxLines="1" style="@style/device_info_txt_info_chart_content" />
++        </LinearLayout>
++        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="@dimen/info_item_padding_vertical" android:baselineAligned="false">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f151788" style="@style/device_info_txt_info_chart_title" />
++            <TextView android:id="@+id/projectui_about_ram" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="12.0dip" android:layout_weight="1.0" android:gravity="end" android:ellipsize="end" android:maxLines="1" style="@style/device_info_txt_info_chart_content" />
 +        </LinearLayout>
 +    </LinearLayout>
 +    <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/device_container" android:visibility="gone" android:layout_width="0.0dip" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/device_container_padding_horizontal" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent">
@@ -82,26 +72,9 @@
 -    <PreferenceScreen android:title="@string/device_info_preloaded_apps_title" android:key="preloaded_apps" android:summary="@string/device_info_preloaded_apps_summary" android:order="800" android:fragment="com.samsung.android.settings.deviceinfo.PreloadedApps" settings:controller="com.samsung.android.settings.deviceinfo.PreloadedAppsPreferenceController" />
 -    <PreferenceScreen android:title="@string/device_info_battery_title" android:key="battery_info" android:order="900" android:fragment="com.samsung.android.settings.deviceinfo.batteryinfo.SecBatteryInfoFragment" settings:controller="com.samsung.android.settings.deviceinfo.batteryinfo.SecBatteryInfoPreferenceController" settings:keywords="@string/APKTOOL_DUMMYVAL_0x7f1517d6" />
 -    <PreferenceScreen android:title="@string/device_info_part_replacement_title" android:key="part_replace_info" android:order="1100" android:fragment="com.samsung.android.settings.deviceinfo.partinfo.PartInfoSettings" settings:controller="com.samsung.android.settings.deviceinfo.partinfo.PartInfoPreferenceController" />
--</PreferenceScreen>
-\ No newline at end of file
 +    <Preference android:title="@string/APKTOOL_DUMMYVAL_0x7f152c5f" android:key="projectui_about_more" android:order="100" android:fragment="com.samsung.android.settings.deviceinfo.aboutphone.ProjectUiAboutMoreFragment" />
-+</PreferenceScreen>
---- /dev/null
-+++ b/res/drawable/projectui_about_card_bg.xml
-@@ -0,0 +1,5 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-+    <corners android:radius="22.0dip" />
-+    <solid android:color="@color/basic_token_sys_surface_container" />
-+</shape>
---- /dev/null
-+++ b/res/drawable/projectui_about_hero_bg.xml
-@@ -0,0 +1,5 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-+    <corners android:radius="24.0dip" />
-+    <gradient android:angle="270" android:startColor="@color/basic_token_sys_surface_container_high" android:endColor="@color/basic_token_sys_surface_container" />
-+</shape>
+ </PreferenceScreen>
+\ No newline at end of file
 --- /dev/null
 +++ b/res/drawable/projectui_about_storage_progress.xml
 @@ -0,0 +1,17 @@
@@ -109,14 +82,14 @@
 +<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 +    <item android:id="@android:id/background">
 +        <shape android:shape="rectangle">
-+            <corners android:radius="3.0dip" />
++            <corners android:radius="2.0dip" />
 +            <solid android:color="@color/basic_token_sys_outline_low" />
 +        </shape>
 +    </item>
 +    <item android:id="@android:id/progress">
 +        <clip>
 +            <shape android:shape="rectangle">
-+                <corners android:radius="3.0dip" />
++                <corners android:radius="2.0dip" />
 +                <solid android:color="@color/basic_token_sys_primary" />
 +            </shape>
 +        </clip>
@@ -127,7 +100,7 @@
 @@ -0,0 +1,4 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <string name="projectui_about_brand">ProjectUI %s</string>
++    <string name="projectui_about_version">ProjectUI %s</string>
 +</resources>
 --- /dev/null
 +++ b/res/xml/projectui_about_more.xml

@@ -1,0 +1,31 @@
+--- a/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController.smali
++++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController.smali
+@@ -100,8 +100,6 @@
+ 
+     iput-object v2, p0, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController;->mDeviceInfoHeader:Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;
+ 
+-    invoke-virtual {v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;->initInfoChart()V
+-
+     const v5, 0x7f0b0580
+ 
+     invoke-virtual {v4, v5}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+@@ -146,8 +144,6 @@
+     invoke-virtual {v3, v5}, Landroid/widget/TextView;->setEnabled(Z)V
+ 
+     :cond_1
+-    invoke-virtual {v2}, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;->initDeviceImage()V
+-
+     sget-object v2, Lcom/samsung/android/settings/Rune;->COMMON_CONFIG_PACKAGE_NAME_SMART_MANAGER:Ljava/lang/String;
+ 
+     iget-object v2, p0, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeaderPreferenceController;->mDeviceInfoHeader:Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;
+--- a/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/SecMyDeviceInfoFragment.smali
++++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/SecMyDeviceInfoFragment.smali
+@@ -163,8 +163,6 @@
+     return-void
+ 
+     :cond_0
+-    invoke-virtual {p0}, Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;->initInfoChart()V
+-
+     :cond_1
+     return-void
+ .end method
