@@ -28,3 +28,7 @@ Remove the module in KernelSU, then reboot.
 - Framework signature bypass: [UN1CA](https://github.com/UN1CA/UN1CA)
 - Live blur binaries and settings: `s_series_anim_blur_a55` by HazyxLeaf
 - arm64 JDK 8 runtime: `Project-crafting/openjdk-android-hostcraft`
+
+## License
+
+GNU Affero General Public License v3.0 (AGPL-3.0-only). See [LICENSE](LICENSE).
