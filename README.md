@@ -13,7 +13,7 @@ Author: `Minhmc2077`
 
 ## Install
 
-1. Download `projectui-9.zip`.
+1. Download `projectui-1.zip`.
 2. Flash it in KernelSU.
 3. Reboot.
 

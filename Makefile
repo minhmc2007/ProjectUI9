@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-PROJECT_VERSION := 9
+PROJECT_VERSION := 1
 
 export PROJECT_VERSION
 
