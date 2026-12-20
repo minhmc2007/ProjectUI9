@@ -25,22 +25,18 @@ sha256_file() {
 [ -f "$makefile" ] || die "missing Makefile"
 [ -f "$lock" ] || die "missing toolchain.lock"
 
-VERSION=$(sed -n 's/^PROJECT_VERSION[[:space:]]*:=[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$makefile" | head -n 1)
-[ -n "$VERSION" ] || die "PROJECT_VERSION is missing or empty in Makefile"
-case "$VERSION" in
-    *[!A-Za-z0-9._+-]*) die "PROJECT_VERSION contains unsupported characters: $VERSION" ;;
-esac
+MAJOR=$(sed -n 's/^PROJECT_VERSION_MAJOR[[:space:]]*:=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$makefile" | head -n 1)
+MINOR=$(sed -n 's/^PROJECT_VERSION_MINOR[[:space:]]*:=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$makefile" | head -n 1)
+[ -n "$MAJOR" ] || die "PROJECT_VERSION_MAJOR is missing or invalid in Makefile"
+[ -n "$MINOR" ] || die "PROJECT_VERSION_MINOR is missing or invalid in Makefile"
+[ "$MINOR" -le 999 ] || die "PROJECT_VERSION_MINOR must be 0..999 in Makefile"
+VERSION="$MAJOR.$MINOR"
+VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000))
+[ "$VERSION_CODE" -le 2147483647 ] || die "derived versionCode $VERSION_CODE exceeds 32-bit integer range"
 # Keep PROJECT_VERSION single-sourced from the root Makefile.
 if [ -n "${PROJECT_VERSION:-}" ] && [ "$PROJECT_VERSION" != "$VERSION" ]; then
     die "PROJECT_VERSION environment ($PROJECT_VERSION) differs from Makefile ($VERSION)"
 fi
-case "$VERSION" in
-    *[!0-9]*|'') VERSION_CODE=$(printf '%s' "$VERSION" | cksum | awk '{print $1}') ;;
-    *) VERSION_CODE=$VERSION ;;
-esac
-case "$VERSION_CODE" in
-    ''|*[!0-9]*) die "failed to derive integer versionCode from PROJECT_VERSION=$VERSION" ;;
-esac
 
 JRE_SHA=$(lock_val jre_sha256)
 APKTOOL_SHA=$(lock_val apktool_sha256)

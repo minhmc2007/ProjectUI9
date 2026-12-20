@@ -81,7 +81,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: |
           set -eu
-          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+$' | sort -V | tail -n 1 || true)
+          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
           if [ -n "$stable_tag" ]; then
             log_range="$stable_tag..HEAD"
           else
@@ -168,21 +168,32 @@ jobs:
         run: |
           set -eu
           git fetch --tags --force origin
-          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+$' | sort -V | tail -n 1 || true)
+          major=$(sed -n 's/^PROJECT_VERSION_MAJOR[[:space:]]*:=[[:space:]]*\([0-9][0-9]*\).*/\1/p' Makefile | head -n 1)
+          minor=$(sed -n 's/^PROJECT_VERSION_MINOR[[:space:]]*:=[[:space:]]*\([0-9][0-9]*\).*/\1/p' Makefile | head -n 1)
+          if [ -z "$major" ] || [ -z "$minor" ]; then
+            echo "PROJECT_VERSION_MAJOR/PROJECT_VERSION_MINOR missing or invalid in Makefile" >&2
+            exit 1
+          fi
+          version="$major.$minor"
+          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
           if [ -n "$stable_tag" ]; then
-            base=$(( ${stable_tag#v} + 1 ))
-          else
-            base=$(sed -n 's/^PROJECT_VERSION[[:space:]]*:=[[:space:]]*\([^[:space:]#]*\).*/\1/p' Makefile | head -n 1)
-            case "$base" in
-              ''|*[!0-9]*) echo "invalid PROJECT_VERSION in Makefile" >&2; exit 1 ;;
-            esac
+            if [ "$stable_tag" = "v$version" ]; then
+              echo "version v$version is already released; bump PROJECT_VERSION_MINOR in Makefile" >&2
+              exit 1
+            fi
+            newest=$(printf '%s\n' "$stable_tag" "v$version" | sort -V | tail -n 1)
+            if [ "$newest" != "v$version" ]; then
+              echo "Makefile version v$version is older than latest stable $stable_tag" >&2
+              exit 1
+            fi
           fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF" = "refs/heads/main" ] && [ "$INPUT_RELEASE_TYPE" = "release" ]; then
-            tag="v$base"
+            tag="v$version"
             release_type="release"
           else
-            max_rc=$(git tag --list "v$base-rc*" | sed -n "s/^v$base-rc\([0-9][0-9]*\)$/\1/p" | sort -n | tail -n 1 || true)
-            tag="v$base-rc$(( ${max_rc:-0} + 1 ))"
+            escaped_version=$(printf '%s' "$version" | sed 's/\./\\./g')
+            max_rc=$(git tag --list "v$version-rc*" | sed -n "s/^v$escaped_version-rc\([0-9][0-9]*\)$/\1/p" | sort -n | tail -n 1 || true)
+            tag="v$version-rc$(( ${max_rc:-0} + 1 ))"
             release_type="pre-release"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
