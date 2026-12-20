@@ -2,8 +2,23 @@ name: build
 
 on:
   push:
+    branches:
+      - '**'
+    tags-ignore:
+      - '**'
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_type:
+        description: Release type
+        type: choice
+        options:
+          - pre-release
+          - release
+        default: pre-release
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -37,10 +52,12 @@ jobs:
       - name: Build module
         run: |
           make build
-          cp build/dist/projectui-9.zip /tmp/projectui-first.zip
+          zip=$(find build/dist -maxdepth 1 -type f -name 'projectui-*.zip')
+          test -n "$zip"
+          cp "$zip" /tmp/projectui-first.zip
           first=$(sha256sum /tmp/projectui-first.zip | awk '{print $1}')
           make build
-          second=$(sha256sum build/dist/projectui-9.zip | awk '{print $1}')
+          second=$(sha256sum "$zip" | awk '{print $1}')
           echo "first=$first second=$second"
           test "$first" = "$second"
 
@@ -50,3 +67,182 @@ jobs:
           name: projectui-module
           path: build/dist/projectui-*.zip
           if-no-files-found: error
+
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate changelog with OpenCode
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -eu
+          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -n "$stable_tag" ]; then
+            log_range="$stable_tag..HEAD"
+          else
+            log_range="HEAD"
+          fi
+          git log --no-merges --pretty=format:'- %s' "$log_range" | head -n 60 > "$RUNNER_TEMP/commits.txt"
+
+          if [ -z "${OPENCODE_API_KEY:-}" ]; then
+            if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+              echo "OPENCODE_API_KEY secret is not configured" >&2
+              exit 1
+            fi
+            echo "OPENCODE_API_KEY unavailable on pull request; using commit list" >&2
+            cp "$RUNNER_TEMP/commits.txt" description.txt
+            exit 0
+          fi
+
+          curl -fsSL https://opencode.ai/v2/install | bash
+          export PATH="$HOME/.opencode/bin:$PATH"
+          opencode --version
+
+          prompt="You write release notes for ProjectUI, a KernelSU module that ports One UI 9 features to stock Samsung firmware.
+          Write a concise changelog in Markdown bullet points using only the commits below.
+          Do not add a title, version, preamble, or code fences. Output only the changelog.
+
+          Commits:
+          $(cat "$RUNNER_TEMP/commits.txt")"
+
+          if ! timeout 300 opencode run --standalone --archived --format json \
+            --model opencode/deepseek-v4.1-flash-free \
+            --title "ProjectUI changelog ${GITHUB_SHA::7}" \
+            "$prompt" > "$RUNNER_TEMP/opencode.jsonl" 2> "$RUNNER_TEMP/opencode.err"; then
+            cat "$RUNNER_TEMP/opencode.err" >&2
+            exit 1
+          fi
+          jq -rs 'map(select(.type == "text") | .part.text) | last // ""' "$RUNNER_TEMP/opencode.jsonl" > description.txt
+          if [ ! -s description.txt ]; then
+            echo "OpenCode did not return a changelog" >&2
+            cat "$RUNNER_TEMP/opencode.err" >&2
+            exit 1
+          fi
+
+      - name: Upload changelog
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: description.txt
+          if-no-files-found: error
+
+  ota:
+    needs:
+      - build
+      - changelog
+    runs-on: ubuntu-latest
+    concurrency:
+      group: projectui-release-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download module zip
+        uses: actions/download-artifact@v4
+        with:
+          name: projectui-module
+          path: dist
+
+      - name: Download changelog
+        uses: actions/download-artifact@v4
+        with:
+          name: changelog
+          path: dist
+
+      - name: Compute version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_RELEASE_TYPE: ${{ github.event.inputs.release_type }}
+        run: |
+          set -eu
+          git fetch --tags --force origin
+          stable_tag=$(git tag --list 'v*' | grep -E '^v[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -n "$stable_tag" ]; then
+            base=$(( ${stable_tag#v} + 1 ))
+          else
+            base=$(sed -n 's/^PROJECT_VERSION[[:space:]]*:=[[:space:]]*\([^[:space:]#]*\).*/\1/p' Makefile | head -n 1)
+            case "$base" in
+              ''|*[!0-9]*) echo "invalid PROJECT_VERSION in Makefile" >&2; exit 1 ;;
+            esac
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF" = "refs/heads/main" ] && [ "$INPUT_RELEASE_TYPE" = "release" ]; then
+            tag="v$base"
+            release_type="release"
+          else
+            max_rc=$(git tag --list "v$base-rc*" | sed -n "s/^v$base-rc\([0-9][0-9]*\)$/\1/p" | sort -n | tail -n 1 || true)
+            tag="v$base-rc$(( ${max_rc:-0} + 1 ))"
+            release_type="pre-release"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release_type=$release_type" >> "$GITHUB_OUTPUT"
+          echo "Computed tag $tag ($release_type)"
+
+      - name: Generate ota.json
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.version.outputs.release_type }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          zip=$(ls dist/projectui-*.zip | head -n 1)
+          zip_name=$(basename "$zip")
+          sha256=$(sha256sum "$zip" | awk '{print $1}')
+          export TAG RELEASE_TYPE REPO zip_name sha256
+          python3 - <<'PY'
+          import json
+          import os
+
+          with open("dist/description.txt", encoding="utf-8") as f:
+              description = f.read().strip()
+
+          data = {
+              "description": description,
+              "version": os.environ["TAG"],
+              "releaseType": os.environ["RELEASE_TYPE"],
+              "zipUrl": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG']}/{os.environ['zip_name']}",
+              "sha256": os.environ["sha256"],
+          }
+          with open("dist/ota.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          PY
+          cat dist/ota.json
+
+      - name: Upload ota.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: projectui-ota
+          path: dist/ota.json
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.version.outputs.release_type }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          zip=$(ls dist/projectui-*.zip | head -n 1)
+          if [ "$RELEASE_TYPE" = "release" ]; then
+            gh release create "$TAG" "$zip" dist/ota.json \
+              --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "$TAG" --notes-file dist/description.txt --latest
+          else
+            gh release create "$TAG" "$zip" dist/ota.json \
+              --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "$TAG" --notes-file dist/description.txt --prerelease
+          fi
