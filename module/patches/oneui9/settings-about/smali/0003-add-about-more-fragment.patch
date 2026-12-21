@@ -178,7 +178,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_hardware
++    if-nez v1, :cpu_hardware
 +
 +    goto :cpu_found
 +
@@ -189,7 +189,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_board
++    if-nez v1, :cpu_board
 +
 +    goto :cpu_found
 +
@@ -200,7 +200,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_prop_soc
++    if-nez v1, :cpu_prop_soc
 +
 +    goto :cpu_found
 +
@@ -215,7 +215,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_prop_board
++    if-nez v1, :cpu_prop_board
 +
 +    goto :cpu_found
 +
@@ -230,7 +230,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_prop_hw
++    if-nez v1, :cpu_prop_hw
 +
 +    goto :cpu_found
 +
@@ -245,7 +245,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_prop_product
++    if-nez v1, :cpu_prop_product
 +
 +    goto :cpu_found
 +
@@ -260,7 +260,7 @@
 +
 +    move-result v1
 +
-+    if-eqz v1, :cpu_unknown
++    if-nez v1, :cpu_unknown
 +
 +    goto :cpu_found
 +
