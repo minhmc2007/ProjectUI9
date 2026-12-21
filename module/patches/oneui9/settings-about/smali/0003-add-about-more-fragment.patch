@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/smali_classes3/com/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder.smali
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,470 @@
 +.class public final Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;
 +.super Ljava/lang/Object;
 +.source "ProjectUiAboutBinder.java"
@@ -332,6 +332,99 @@
 +    return v6
 +.end method
 +
++.method public static formatStorageSize(J)Ljava/lang/String;
++    .locals 6
++
++    const-wide/16 v0, 0x400
++
++    cmp-long v2, p0, v0
++
++    if-ltz v2, :bytes
++
++    const-wide/32 v0, 0x100000
++
++    cmp-long v2, p0, v0
++
++    if-ltz v2, :kib
++
++    const-wide/32 v0, 0x40000000
++
++    cmp-long v2, p0, v0
++
++    if-ltz v2, :mib
++
++    const-wide v0, 0x10000000000L
++
++    cmp-long v2, p0, v0
++
++    if-ltz v2, :gib
++
++    const-wide v0, 0x10000000000L
++
++    const-wide v2, 0x80000000L
++
++    const-string v4, " TB"
++
++    goto :finish
++
++    :gib
++    const-wide/32 v0, 0x40000000
++
++    const-wide/32 v2, 0x20000000
++
++    const-string v4, " GB"
++
++    goto :finish
++
++    :mib
++    const-wide/32 v0, 0x100000
++
++    const-wide/32 v2, 0x80000
++
++    const-string v4, " MB"
++
++    goto :finish
++
++    :kib
++    const-wide/16 v0, 0x400
++
++    const-wide/16 v2, 0x200
++
++    const-string v4, " KB"
++
++    goto :finish
++
++    :bytes
++    const-wide/16 v0, 0x1
++
++    const-wide/16 v2, 0x0
++
++    const-string v4, " B"
++
++    :finish
++    add-long/2addr p0, v2
++
++    div-long/2addr p0, v0
++
++    invoke-static {p0, p1}, Ljava/lang/String;->valueOf(J)Ljava/lang/String;
++
++    move-result-object v5
++
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++
++    invoke-virtual {v0, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v5
++
++    return-object v5
++.end method
++
 +.method public static storageText(Landroid/content/Context;Lcom/android/settingslib/deviceinfo/PrivateStorageInfo;)Ljava/lang/String;
 +    .locals 8
 +
@@ -347,11 +440,11 @@
 +
 +    sub-long v0, v2, v0
 +
-+    invoke-static {p0, v0, v1}, Landroid/text/format/Formatter;->formatShortFileSize(Landroid/content/Context;J)Ljava/lang/String;
++    invoke-static {v0, v1}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->formatStorageSize(J)Ljava/lang/String;
 +
 +    move-result-object v0
 +
-+    invoke-static {p0, v2, v3}, Landroid/text/format/Formatter;->formatShortFileSize(Landroid/content/Context;J)Ljava/lang/String;
++    invoke-static {v2, v3}, Lcom/samsung/android/settings/deviceinfo/aboutphone/ProjectUiAboutBinder;->formatStorageSize(J)Ljava/lang/String;
 +
 +    move-result-object v2
 +
