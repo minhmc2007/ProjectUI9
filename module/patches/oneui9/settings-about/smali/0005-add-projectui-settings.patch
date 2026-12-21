@@ -1,0 +1,111 @@
+--- /dev/null
++++ b/smali_classes3/com/samsung/android/settings/homepage/TopLevelProjectUiSettingPreferenceController.smali
+@@ -0,0 +1,42 @@
++.class public final Lcom/samsung/android/settings/homepage/TopLevelProjectUiSettingPreferenceController;
++.super Lcom/samsung/android/settings/homepage/TopLevelPreferenceController;
++.source "TopLevelProjectUiSettingPreferenceController.java"
++
++# direct methods
++.method public constructor <init>(Landroid/content/Context;Ljava/lang/String;)V
++    .locals 0
++
++    invoke-direct {p0, p1, p2}, Lcom/samsung/android/settings/homepage/TopLevelPreferenceController;-><init>(Landroid/content/Context;Ljava/lang/String;)V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public getTitle()Ljava/lang/CharSequence;
++    .locals 3
++
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v1, "ProjectUI "
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    iget-object v1, p0, Lcom/android/settingslib/core/AbstractPreferenceController;->mContext:Landroid/content/Context;
++
++    const v2, 0x7f1533e7
++
++    invoke-virtual {v1, v2}, Landroid/content/Context;->getString(I)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    return-object v0
++.end method
+--- /dev/null
++++ b/smali_classes3/com/samsung/android/settings/projectui/ProjectUiSettingsFragment.smali
+@@ -0,0 +1,63 @@
++.class public Lcom/samsung/android/settings/projectui/ProjectUiSettingsFragment;
++.super Lcom/android/settings/dashboard/DashboardFragment;
++.source "ProjectUiSettingsFragment.java"
++
++# direct methods
++.method public constructor <init>()V
++    .locals 0
++
++    invoke-direct {p0}, Lcom/android/settings/dashboard/DashboardFragment;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final getLogTag()Ljava/lang/String;
++    .locals 1
++
++    const-string p0, "ProjectUiSettingsFragment"
++
++    return-object p0
++.end method
++
++.method public final getMetricsCategory()I
++    .locals 1
++
++    const/16 p0, 0x28
++
++    return p0
++.end method
++
++.method public final getPreferenceScreenResId()I
++    .locals 4
++
++    invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    if-nez v0, :cond_ok
++
++    const/4 v0, 0x0
++
++    return v0
++
++    :cond_ok
++    invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v1
++
++    const-string v2, "projectui_settings"
++
++    const-string v3, "xml"
++
++    invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {v1, v2, v3, v0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v0
++
++    return v0
++.end method

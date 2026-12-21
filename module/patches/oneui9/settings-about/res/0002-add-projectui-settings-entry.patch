@@ -1,0 +1,16 @@
+--- a/res/xml/APKTOOL_DUMMYVAL_0x7f180267.xml
++++ b/res/xml/APKTOOL_DUMMYVAL_0x7f180267.xml
+@@ -104,6 +104,7 @@
+         </intent>
+     </com.android.settings.widget.HomepagePreference>
+     <com.android.settings.widget.HomepagePreference android:icon="@drawable/sec_ic_settings_about" android:title="@string/APKTOOL_DUMMYVAL_0x7f152793" android:key="top_level_about_phone" android:summary="@string/APKTOOL_DUMMYVAL_0x7f153753" android:order="400000" android:fragment="com.samsung.android.settings.deviceinfo.aboutphone.SecMyDeviceInfoFragment" settings:controller="com.samsung.android.settings.deviceinfo.aboutphone.SecTopLevelAboutDevicePreferenceController" settings:highlightableMenuKey="@string/APKTOOL_DUMMYVAL_0x7f151cc4" settings:keywords="@string/APKTOOL_DUMMYVAL_0x7f15176a" />
++    <com.android.settings.widget.HomepagePreference android:icon="@drawable/ic_settings_development" android:title="@string/settings_button" android:key="top_level_projectui_setting" android:summary="@string/APKTOOL_DUMMYVAL_0x7f153753" android:order="450000" android:fragment="com.samsung.android.settings.projectui.ProjectUiSettingsFragment" settings:controller="com.samsung.android.settings.homepage.TopLevelProjectUiSettingPreferenceController" />
+     <com.android.settings.widget.HomepagePreference android:icon="@drawable/ic_settings_development" android:title="@string/development_settings_title" android:key="top_level_developer_options" android:summary="@string/development_settings_title" android:order="500000" android:fragment="com.android.settings.development.DevelopmentSettingsDashboardFragment" settings:controller="com.samsung.android.settings.homepage.TopLevelDeveloperOptionsPreferenceController" settings:highlightableMenuKey="@string/APKTOOL_DUMMYVAL_0x7f151cd1" />
+     <com.android.settings.widget.HomepagePreference android:icon="@drawable/sec_ic_settings_dex" android:title="@string/APKTOOL_DUMMYVAL_0x7f152e66" android:key="top_level_dex_settings" android:summary="@string/APKTOOL_DUMMYVAL_0x7f153753" android:order="-600000" settings:controller="com.samsung.android.settings.homepage.TopLevelDexSettingsController" settings:highlightableMenuKey="@string/APKTOOL_DUMMYVAL_0x7f151cd4">
+         <intent android:targetPackage="com.sec.android.app.desktoplauncher" android:targetClass="com.android.launcher3.settings.DesktopSettingsActivity">
+--- /dev/null
++++ b/res/xml/projectui_settings.xml
+@@ -0,0 +1,3 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen android:title="@string/settings_button" android:key="projectui_settings_screen"
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto" />
