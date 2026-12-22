@@ -1,0 +1,31 @@
+--- a/res/xml/projectui_home_screen.xml
++++ b/res/xml/projectui_home_screen.xml
+@@ -1,3 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f1515e1" android:key="projectui_home_screen_screen"
+-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto" />
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
++    <Preference android:title="@string/projectui_status_bar_title" android:key="projectui_status_bar" android:fragment="com.samsung.android.settings.projectui.ProjectUiStatusBarFragment" />
++</PreferenceScreen>
+--- /dev/null
++++ b/res/xml/projectui_status_bar.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen android:title="@string/projectui_status_bar_title" android:key="projectui_status_bar_screen"
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_status_bar_one_ui" android:key="projectui_status_bar_one_ui" settings:allowDividerBelow="true" />
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_status_bar_pixel" android:key="projectui_status_bar_pixel" settings:allowDividerBelow="true" />
++    <Preference android:persistent="false" android:title="@string/projectui_status_bar_restart_systemui" android:key="projectui_status_bar_restart_systemui" />
++    <Preference android:persistent="false" android:selectable="false" android:title="@string/projectui_status_bar_unavailable_notice" android:key="projectui_status_bar_notice" />
++</PreferenceScreen>
+--- /dev/null
++++ b/res/values/projectui_status_bar_strings.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="projectui_status_bar_title">Status Bar</string>
++    <string name="projectui_status_bar_one_ui">One UI</string>
++    <string name="projectui_status_bar_pixel">Pixel</string>
++    <string name="projectui_status_bar_restart_systemui">Restart SystemUI</string>
++    <string name="projectui_status_bar_unavailable_notice">Could not apply the status bar setting. Please try again.</string>
++</resources>

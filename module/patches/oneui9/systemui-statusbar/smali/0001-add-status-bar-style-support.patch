@@ -1,0 +1,2128 @@
+--- /dev/null
++++ b/smali_classes2/com/android/systemui/projectui/ProjectUiStatusBarStyle.smali
+@@ -0,0 +1,389 @@
++.class public final Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;
++.super Ljava/lang/Object;
++.source "ProjectUiStatusBarStyle.java"
++
++
++# static fields
++.field private static sAppContext:Landroid/content/Context;
++
++.field private static sCachedStyle:I
++
++.field private static sInitialized:Z
++
++.field private static sReceiver:Lcom/android/systemui/projectui/ProjectUiStatusBarReceiver;
++
++.field private static sReceiverRegistered:Z
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .locals 1
++
++    const/4 v0, 0x1
++
++    sput v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    return-void
++.end method
++
++.method public constructor <init>()V
++    .locals 0
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static currentStyle(Landroid/content/Context;)I
++    .locals 2
++
++    sget-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sInitialized:Z
++
++    if-nez v0, :loaded
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->readStyle(Landroid/content/Context;)I
++
++    move-result v1
++
++    sput v1, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    const/4 v0, 0x1
++
++    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sInitialized:Z
++
++    :loaded
++    sget v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    return v0
++.end method
++
++.method public static ensureReceiver(Landroid/content/Context;)V
++    .locals 4
++
++    if-eqz p0, :done
++
++    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    if-nez v0, :have_app
++
++    move-object v0, p0
++
++    :have_app
++    sput-object v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sAppContext:Landroid/content/Context;
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->reloadStyle(Landroid/content/Context;)V
++
++    sget-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sReceiverRegistered:Z
++
++    if-nez v0, :done
++
++    :try_start_0
++    new-instance v1, Lcom/android/systemui/projectui/ProjectUiStatusBarReceiver;
++
++    invoke-direct {v1}, Lcom/android/systemui/projectui/ProjectUiStatusBarReceiver;-><init>()V
++
++    new-instance v2, Landroid/content/IntentFilter;
++
++    const-string v3, "com.projectui.action.STATUS_BAR_STYLE_CHANGED"
++
++    invoke-direct {v2, v3}, Landroid/content/IntentFilter;-><init>(Ljava/lang/String;)V
++
++    const-string v3, "com.projectui.action.RESTART_SYSTEMUI"
++
++    invoke-virtual {v2, v3}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
++
++    const/4 v3, 0x2
++
++    invoke-virtual {p0, v1, v2, v3}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
++
++    sput-object v1, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sReceiver:Lcom/android/systemui/projectui/ProjectUiStatusBarReceiver;
++
++    const/4 v0, 0x1
++
++    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sReceiverRegistered:Z
++    :try_end_0
++    goto :done
++
++    :catchall_0
++    move-exception v1
++
++    const-string v2, "ProjectUIStatusBar"
++
++    const-string v3, "registerReceiver failed"
++
++    invoke-static {v2, v3, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    :done
++    return-void
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method public static getAppContext()Landroid/content/Context;
++    .locals 1
++
++    sget-object v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sAppContext:Landroid/content/Context;
++
++    return-object v0
++.end method
++
++.method public static isPixel(Landroid/content/Context;)Z
++    .locals 1
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->currentStyle(Landroid/content/Context;)I
++
++    move-result v0
++
++    if-eqz v0, :one_ui
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :one_ui
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method public static isPixelCached()Z
++    .locals 1
++
++    sget v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    if-eqz v0, :one_ui
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :one_ui
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method public static readStyle(Landroid/content/Context;)I
++    .locals 4
++
++    const/4 v0, 0x1
++
++    :try_start_0
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v1
++
++    const-string v2, "projectui_status_bar_style"
++
++    invoke-static {v1, v2, v0}, Landroid/provider/Settings$Secure;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
++
++    move-result v1
++
++    if-nez v1, :try_end_0
++
++    const/4 v0, 0x0
++    :try_end_0
++    return v0
++
++    :catchall_0
++    move-exception v1
++
++    const-string v2, "ProjectUIStatusBar"
++
++    const-string v3, "readStyle failed"
++
++    invoke-static {v2, v3, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x1
++
++    return v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method public static reloadStyle(Landroid/content/Context;)V
++    .locals 1
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->readStyle(Landroid/content/Context;)I
++
++    move-result v0
++
++    sput v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    const/4 v0, 0x1
++
++    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sInitialized:Z
++
++    return-void
++.end method
++
++.method public static resolveBinderIcon(Landroid/widget/ImageView;Lcom/android/systemui/common/shared/model/Icon;)Landroid/graphics/drawable/Drawable;
++    .locals 4
++
++    :try_start_0
++    if-eqz p0, :null_result
++
++    if-eqz p1, :null_result
++
++    invoke-virtual {p0}, Landroid/widget/ImageView;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    invoke-static {v0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
++
++    move-result v1
++
++    if-eqz v1, :null_result
++
++    instance-of v1, p1, Lcom/android/systemui/common/shared/model/Icon$Resource;
++
++    if-eqz v1, :null_result
++
++    check-cast p1, Lcom/android/systemui/common/shared/model/Icon$Resource;
++
++    iget v1, p1, Lcom/android/systemui/common/shared/model/Icon$Resource;->resId:I
++
++    invoke-static {v0, v1}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->resolvePixelDrawable(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    return-object v0
++
++    :null_result
++    const/4 v0, 0x0
++
++    return-object v0
++    :try_end_0
++
++    :catchall_0
++    move-exception v0
++
++    const-string v1, "ProjectUIStatusBar"
++
++    const-string v2, "resolveBinderIcon failed"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x0
++
++    return-object v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method public static resolvePixelDrawable(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;
++    .locals 5
++
++    :try_start_0
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
++
++    move-result v0
++
++    if-eqz v0, :null_result
++
++    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v1
++
++    invoke-virtual {v1, p1}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-static {v2}, Lcom/android/systemui/projectui/ProjectUiIconMap;->lookup(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v3
++
++    if-eqz v3, :null_result
++
++    const-string v0, "drawable"
++
++    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
++
++    move-result-object v4
++
++    invoke-virtual {v1, v3, v0, v4}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v2
++
++    if-eqz v2, :null_result
++
++    invoke-virtual {p0, v2}, Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    return-object v0
++
++    :null_result
++    const/4 v0, 0x0
++
++    return-object v0
++    :try_end_0
++
++    :catchall_0
++    move-exception v0
++
++    const-string v1, "ProjectUIStatusBar"
++
++    const-string v2, "resolvePixelDrawable failed"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x0
++
++    return-object v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method public static resolveStatusBarIcon(Landroid/content/Context;Lcom/android/internal/statusbar/StatusBarIcon;)Landroid/graphics/drawable/Drawable;
++    .locals 3
++
++    :try_start_0
++    if-eqz p1, :null_result
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
++
++    move-result v0
++
++    if-eqz v0, :null_result
++
++    iget-object v0, p1, Lcom/android/internal/statusbar/StatusBarIcon;->icon:Landroid/graphics/drawable/Icon;
++
++    if-eqz v0, :null_result
++
++    invoke-virtual {v0}, Landroid/graphics/drawable/Icon;->getType()I
++
++    move-result v1
++
++    const/4 v2, 0x2
++
++    if-ne v1, v2, :null_result
++
++    invoke-virtual {v0}, Landroid/graphics/drawable/Icon;->getResId()I
++
++    move-result v1
++
++    invoke-static {p0, v1}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->resolvePixelDrawable(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    return-object v0
++
++    :null_result
++    const/4 v0, 0x0
++
++    return-object v0
++    :try_end_0
++
++    :catchall_0
++    move-exception v0
++
++    const-string v1, "ProjectUIStatusBar"
++
++    const-string v2, "resolveStatusBarIcon failed"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x0
++
++    return-object v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
+--- /dev/null
++++ b/smali_classes2/com/android/systemui/projectui/ProjectUiIconMap.smali
+@@ -0,0 +1,1693 @@
++.class public final Lcom/android/systemui/projectui/ProjectUiIconMap;
++.super Ljava/lang/Object;
++.source "ProjectUiIconMap.java"
++
++
++# static fields
++.field private static final MAP:Ljava/util/HashMap;
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .locals 3
++
++    new-instance v0, Ljava/util/HashMap;
++
++    invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
++
++    const-string v1, "stat_sys_6ewifi_signal_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_6ewifi_signal_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_6ewifi_signal_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_6ewifi_signal_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_6ewifi_signal_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_airplane_mode"
++
++    const-string v2, "projectui_px_stat_sys_airplane_mode"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_alarm"
++
++    const-string v2, "projectui_px_ic_alarm"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_alarm_dim"
++
++    const-string v2, "projectui_px_ic_alarm_dim"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_branded_vpn"
++
++    const-string v2, "projectui_px_stat_sys_branded_vpn"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_cast"
++
++    const-string v2, "projectui_px_ic_cast_connected"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_connected_display"
++
++    const-string v2, "projectui_px_stat_sys_connected_display"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_3g_na"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_4g_na"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_4g_plus_na"
++
++    const-string v2, "projectui_px_ic_4g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_4glte_na"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_5g_na"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_5g_plus_na"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_5ge_na"
++
++    const-string v2, "projectui_px_ic_5g_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_5guc_na"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_bluetooth"
++
++    const-string v2, "projectui_px_stat_sys_data_bluetooth_connected"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_bluetooth_connected"
++
++    const-string v2, "projectui_px_stat_sys_data_bluetooth_connected"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_1x"
++
++    const-string v2, "projectui_px_ic_1x_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_1x_chn"
++
++    const-string v2, "projectui_px_ic_1x_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_1x_vzw"
++
++    const-string v2, "projectui_px_ic_1x_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_2g"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_2g_chn"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_2g_kt"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_chn"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_kt"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_plus"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_plus_chn"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_tmo"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_3g_vzw"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4_half_g"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_att"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_chn"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_lte_ltn"
++
++    const-string v2, "projectui_px_ic_4g_lte_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_lte_plus_ltn"
++
++    const-string v2, "projectui_px_ic_4g_lte_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_plus"
++
++    const-string v2, "projectui_px_ic_4g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_plus_chn"
++
++    const-string v2, "projectui_px_ic_4g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_tmo"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_uscc"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_4g_vzw"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_att"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_available"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_available_kt"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_connected_kt"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_one_shaped"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_one_shaped_chn"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_plus_att"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_plus_connected"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_plus_enlarged"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_plus_one_shaped"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_plus_uscc"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_tmo"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_uc_tmo"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_uscc"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_uwb_vzw"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5g_vzw"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5ga_br"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5ga_chn"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_5ge_att"
++
++    const-string v2, "projectui_px_ic_5g_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_e"
++
++    const-string v2, "projectui_px_ic_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_e_chn"
++
++    const-string v2, "projectui_px_ic_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_e_vzw"
++
++    const-string v2, "projectui_px_ic_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_g"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_g_chn"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_g_vzw"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h_chn"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h_plus"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h_plus_chn"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h_plus_vzw"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_h_vzw"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte"
++
++    const-string v2, "projectui_px_ic_lte_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte_att"
++
++    const-string v2, "projectui_px_ic_lte_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte_kt"
++
++    const-string v2, "projectui_px_ic_lte_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte_plus"
++
++    const-string v2, "projectui_px_ic_lte_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte_plus_kt"
++
++    const-string v2, "projectui_px_ic_lte_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_connected_lte_tmo"
++
++    const-string v2, "projectui_px_ic_lte_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_1x_vzw"
++
++    const-string v2, "projectui_px_ic_1x_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_3g"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_3g_vzw"
++
++    const-string v2, "projectui_px_ic_3g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_4_half_g"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_4g"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_4g_plus"
++
++    const-string v2, "projectui_px_ic_4g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_4g_vzw"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5g"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5g_available"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5g_connected"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5g_uwb_vzw"
++
++    const-string v2, "projectui_px_ic_5g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5g_vzw"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_5ga_br"
++
++    const-string v2, "projectui_px_ic_5g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_e"
++
++    const-string v2, "projectui_px_ic_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_e_vzw"
++
++    const-string v2, "projectui_px_ic_e_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_g"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_g_vzw"
++
++    const-string v2, "projectui_px_ic_g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_h"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_h_plus"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_h_plus_vzw"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_disabled_h_vzw"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_fully_connected_4_half_g_amx"
++
++    const-string v2, "projectui_px_ic_4g_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_fully_connected_4_half_g_plus_amx"
++
++    const-string v2, "projectui_px_ic_4g_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_h_na"
++
++    const-string v2, "projectui_px_ic_h_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_h_plus_na"
++
++    const-string v2, "projectui_px_ic_h_plus_mobiledata_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_4g_plus_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_5g_att_1"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_5g_att_2"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_5g_att_3"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_5ga_br"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_anim_5g_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_anim_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_att_1"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_att_2"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_att_3"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_in_lte_plus_kt"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_4g_plus_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_5ga_br"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_anim_5g_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_anim_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_inout_lte_plus_kt"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_no_inout_4g_plus_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_no_inout_5ga_br"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_no_inout_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_no_inout_lte_plus_kt"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_4g_plus_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_5g_att_1"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_5g_att_2"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_5g_att_3"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_5ga_br"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_anim_5g_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_anim_att"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_att_1"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_att_2"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_att_3"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_chn"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_out_lte_plus_kt"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_saver"
++
++    const-string v2, "projectui_px_ic_data_saver"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w11_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w11_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w11_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w11_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w14_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w14_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w14_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w14_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w17_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w17_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w17_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_data_w17_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_dnd"
++
++    const-string v2, "projectui_px_ic_qs_dnd_on"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_do_not_disturb_mode"
++
++    const-string v2, "projectui_px_ic_qs_dnd_on"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_ethernet"
++
++    const-string v2, "projectui_px_stat_sys_ethernet"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_ethernet_fully"
++
++    const-string v2, "projectui_px_stat_sys_ethernet_fully"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_headset"
++
++    const-string v2, "projectui_px_ic_headset"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_headset_mic"
++
++    const-string v2, "projectui_px_ic_headset_mic"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_hotspot"
++
++    const-string v2, "projectui_px_ic_hotspot"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_location"
++
++    const-string v2, "projectui_px_ic_location"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_no_internet_branded_vpn"
++
++    const-string v2, "projectui_px_stat_sys_no_internet_branded_vpn"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_no_internet_vpn_ic"
++
++    const-string v2, "projectui_px_stat_sys_no_internet_vpn_ic"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_ringer_silent"
++
++    const-string v2, "projectui_px_stat_sys_ringer_silent"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_ringer_vibrate"
++
++    const-string v2, "projectui_px_stat_sys_ringer_vibrate"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_roaming"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_roaming_large"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_roaming_updated"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_rotate_landscape"
++
++    const-string v2, "projectui_px_stat_sys_rotate_landscape"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_rotate_portrait"
++
++    const-string v2, "projectui_px_stat_sys_rotate_portrait"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_screen_record"
++
++    const-string v2, "projectui_px_stat_sys_screen_record"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_securewifi_ic"
++
++    const-string v2, "projectui_px_stat_sys_vpn_ic"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_sensors_off"
++
++    const-string v2, "projectui_px_stat_sys_sensors_off"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_4bar_dual_null"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_5"
++
++    const-string v2, "projectui_px_ic_mobile_5_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual1_null"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual2_5"
++
++    const-string v2, "projectui_px_ic_mobile_5_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5bar_dual_null"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_5level_5"
++
++    const-string v2, "projectui_px_ic_mobile_5_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual1_null"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual2_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual2_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual2_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual2_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_dual2_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_null_4"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_null_5"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_roam_cdma"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_roam_sprint"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_roam_sw"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_roaming"
++
++    const-string v2, "projectui_px_stat_sys_roaming_updated"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_0"
++
++    const-string v2, "projectui_px_ic_mobile_0_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_1"
++
++    const-string v2, "projectui_px_ic_mobile_1_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_2"
++
++    const-string v2, "projectui_px_ic_mobile_2_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_3"
++
++    const-string v2, "projectui_px_ic_mobile_3_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_4"
++
++    const-string v2, "projectui_px_ic_mobile_4_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_sprint_5"
++
++    const-string v2, "projectui_px_ic_mobile_5_5_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_signal_voice_no_service_jp"
++
++    const-string v2, "projectui_px_ic_mobile_0_4_bar"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_tether_bluetooth"
++
++    const-string v2, "projectui_px_stat_sys_data_bluetooth_connected"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_tty_mode"
++
++    const-string v2, "projectui_px_stat_sys_tty_mode"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_vpn_ic"
++
++    const-string v2, "projectui_px_stat_sys_vpn_ic"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi5_signal_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi5_signal_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi5_signal_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi5_signal_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi5_signal_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi6_signal_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi6_signal_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi6_signal_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi6_signal_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi6_signal_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi7_signal_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi7_signal_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi7_signal_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi7_signal_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi7_signal_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_captive_0"
++
++    const-string v2, "projectui_px_ic_wifi_0_error"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_captive_1"
++
++    const-string v2, "projectui_px_ic_wifi_1_error"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_captive_2"
++
++    const-string v2, "projectui_px_ic_wifi_1_error"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_captive_3"
++
++    const-string v2, "projectui_px_ic_wifi_2_error"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_captive_4"
++
++    const-string v2, "projectui_px_ic_wifi_3_error"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_in"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_lgt_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_no_inout"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_out"
++
++    const-string v2, "projectui_px_blank"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_wifi_calling_0"
++
++    const-string v2, "projectui_px_ic_wifi_0"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_wifi_calling_1"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_wifi_calling_2"
++
++    const-string v2, "projectui_px_ic_wifi_1"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_wifi_calling_3"
++
++    const-string v2, "projectui_px_ic_wifi_2"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "stat_sys_wifi_signal_wifi_calling_4"
++
++    const-string v2, "projectui_px_ic_wifi_3"
++
++    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    sput-object v0, Lcom/android/systemui/projectui/ProjectUiIconMap;->MAP:Ljava/util/HashMap;
++
++    return-void
++.end method
++
++.method private constructor <init>()V
++    .locals 0
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static lookup(Ljava/lang/String;)Ljava/lang/String;
++    .locals 1
++
++    sget-object v0, Lcom/android/systemui/projectui/ProjectUiIconMap;->MAP:Ljava/util/HashMap;
++
++    invoke-virtual {v0, p0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    check-cast p0, Ljava/lang/String;
++
++    return-object p0
++.end method
+--- a/smali_classes3/com/android/systemui/statusbar/StatusBarIconView.smali
++++ b/smali_classes3/com/android/systemui/statusbar/StatusBarIconView.smali
+@@ -475,6 +475,17 @@
+     move-result-object v0
+ 
+     :goto_0
++    invoke-static {v1, p1}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->resolveStatusBarIcon(Landroid/content/Context;Lcom/android/internal/statusbar/StatusBarIcon;)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v2
++
++    if-eqz v2, :projectui_stock_icon
++
++    move-object p1, v2
++
++    goto :cond_5
++
++    :projectui_stock_icon
+     iget-object v2, p1, Lcom/android/internal/statusbar/StatusBarIcon;->preloadedIcon:Landroid/graphics/drawable/Drawable;
+ 
+     if-eqz v2, :cond_3
+--- a/smali_classes2/com/android/systemui/common/ui/binder/IconViewBinder.smali
++++ b/smali_classes2/com/android/systemui/common/ui/binder/IconViewBinder.smali
+@@ -41,6 +41,17 @@
+ 
+     invoke-static {v1, p1}, Lcom/android/systemui/common/ui/binder/ContentDescriptionViewBinder;->bind(Lcom/android/systemui/common/shared/model/ContentDescription;Landroid/view/View;)V
+ 
++    invoke-static {p1, p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->resolveBinderIcon(Landroid/widget/ImageView;Lcom/android/systemui/common/shared/model/Icon;)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    if-eqz v0, :projectui_stock_bind
++
++    invoke-virtual {p1, v0}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++
++    return-void
++
++    :projectui_stock_bind
+     instance-of v0, p0, Lcom/android/systemui/common/shared/model/Icon$Loaded;
+ 
+     if-eqz v0, :cond_0

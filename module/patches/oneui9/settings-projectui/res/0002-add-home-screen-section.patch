@@ -1,0 +1,15 @@
+--- a/res/xml/projectui_settings.xml
++++ b/res/xml/projectui_settings.xml
+@@ -1,3 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <PreferenceScreen android:title="@string/settings_button" android:key="projectui_settings_screen"
+-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto" />
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
++    <Preference android:icon="@drawable/sec_ic_settings_homescreen" android:title="@string/APKTOOL_DUMMYVAL_0x7f1515e1" android:key="projectui_home_screen" android:fragment="com.samsung.android.settings.projectui.ProjectUiHomeScreenFragment" />
++</PreferenceScreen>
+--- /dev/null
++++ b/res/xml/projectui_home_screen.xml
+@@ -0,0 +1,3 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f1515e1" android:key="projectui_home_screen_screen"
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto" />
