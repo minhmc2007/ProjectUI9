@@ -1,8 +1,16 @@
 #!/system/bin/sh
-# Magic mount labels module files system_file; init refuses to start
-# /system/bin/surfaceflinger without its surfaceflinger_exec context.
+# Magic mount labels module files system_file. Restore the contexts required
+# by init and vendor HALs that load these system libraries.
 MODDIR=${0%/*}
-SF="$MODDIR/system/bin/surfaceflinger"
-[ -f "$SF" ] || exit 0
-chcon u:object_r:surfaceflinger_exec:s0 "$SF" 2>/dev/null || true
-chcon u:object_r:surfaceflinger_exec:s0 /system/bin/surfaceflinger 2>/dev/null || true
+
+relabel() {
+    [ -e "$1" ] || return 0
+    chcon "$2" "$1" 2>/dev/null || true
+}
+
+relabel "$MODDIR/system/bin/surfaceflinger" u:object_r:surfaceflinger_exec:s0
+relabel /system/bin/surfaceflinger u:object_r:surfaceflinger_exec:s0
+for lib in libui.so libgui.so libandroid_runtime.so; do
+    relabel "$MODDIR/system/lib64/$lib" u:object_r:system_lib_file:s0
+    relabel "/system/lib64/$lib" u:object_r:system_lib_file:s0
+done
