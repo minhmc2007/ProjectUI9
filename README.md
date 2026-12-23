@@ -28,6 +28,8 @@ Remove the module in KernelSU, then reboot.
 - Framework signature bypass: UN1CA
 - Live blur binaries and settings: `s_series_anim_blur_a55` by HazyxLeaf
 - arm64 JDK 8 runtime: `Project-crafting/openjdk-android-hostcraft`
+- iOS 27 status bar icons: Alireza
+- Pixel status bar icons: flexy
 
 ## License
 

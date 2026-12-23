@@ -1,0 +1,144 @@
+--- a/smali_classes3/com/samsung/android/settings/projectui/ProjectUiStatusBarFragment.smali
++++ b/smali_classes3/com/samsung/android/settings/projectui/ProjectUiStatusBarFragment.smali
+@@ -11,6 +11,8 @@
+ 
+ .field public mPixelPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
+ 
++.field public mIos27Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
+ 
+ # direct methods
+ .method public constructor <init>()V
+@@ -143,6 +145,27 @@
+     iput-object p0, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;->mListener:Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
+ 
+     :pixel_done
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mIos27Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-nez v0, :ios27_done
++
++    const-string v0, "projectui_status_bar_ios27"
++
++    invoke-virtual {p0, v0}, Landroidx/preference/PreferenceFragmentCompat;->findPreference(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
++
++    move-result-object v0
++
++    instance-of v1, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :ios27_done
++
++    check-cast v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mIos27Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object p0, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;->mListener:Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
++
++    :ios27_done
+     iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mNoticePreference:Landroidx/preference/Preference;
+ 
+     if-nez v0, :notice_done
+@@ -181,10 +204,28 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :try_end_0
++    if-eqz v1, :style_zero
++
++    const/4 v2, 0x1
++
++    if-ne v1, v2, :style_one
++
++    const/4 v2, 0x2
++
++    if-eq v1, v2, :try_end_0
++
++    const/4 v0, 0x2
++
++    goto :try_end_0
+ 
++    :style_zero
+     const/4 v0, 0x0
+ 
++    goto :try_end_0
++
++    :style_one
++    move v0, v2
++
+     :try_end_0
+     return v0
+ 
+@@ -227,20 +268,41 @@
+     :one_ui_done
+     iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mPixelPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
+ 
+-    if-eqz v1, :done
++    if-eqz v1, :pixel_done
+ 
+-    if-nez v0, :pixel_true
++    const/4 v2, 0x1
+ 
+-    const/4 v2, 0x0
++    if-ne v0, v2, :pixel_false
++
++    const/4 v2, 0x1
+ 
+     goto :set_pixel
+ 
+-    :pixel_true
+-    const/4 v2, 0x1
++    :pixel_false
++    const/4 v2, 0x0
+ 
+     :set_pixel
+     invoke-virtual {v1, v2}, Landroidx/preference/TwoStatePreference;->setChecked(Z)V
+ 
++    :pixel_done
++    iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mIos27Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :done
++
++    const/4 v2, 0x2
++
++    if-ne v0, v2, :ios27_false
++
++    const/4 v2, 0x1
++
++    goto :set_ios27
++
++    :ios27_false
++    const/4 v2, 0x0
++
++    :set_ios27
++    invoke-virtual {v1, v2}, Landroidx/preference/TwoStatePreference;->setChecked(Z)V
++
+     :done
+     return-void
+ .end method
+@@ -347,12 +409,25 @@
+ 
+     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+-    move-result v0
++    move-result v1
+ 
+-    if-eqz v0, :done
++    if-eqz v1, :not_pixel
+ 
+     const/4 v2, 0x1
+ 
++    goto :have_style
++
++    :not_pixel
++    const-string v1, "projectui_status_bar_ios27"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :done
++
++    const/4 v2, 0x2
++
+     :have_style
+     invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->readStyle()I
+ 

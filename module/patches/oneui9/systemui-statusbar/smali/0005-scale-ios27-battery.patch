@@ -1,0 +1,230 @@
+--- a/smali_classes2/com/android/systemui/projectui/ProjectUiPixelBattery.smali
++++ b/smali_classes2/com/android/systemui/projectui/ProjectUiPixelBattery.smali
+@@ -212,19 +212,109 @@
+     return v0
+ .end method
+ 
+-.method public static adjustLayoutWidth(IIZ)I
++.method private static isCustomBatteryCached()Z
++    .locals 1
++
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++
++    move-result v0
++
++    if-eqz v0, :check_ios27
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :check_ios27
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isIos27Cached()Z
++
++    move-result v0
++
++    if-eqz v0, :false
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :false
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method private static scaleFactor()F
++    .locals 1
++
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isIos27Cached()Z
++
++    move-result v0
++
++    if-eqz v0, :one
++
++    const v0, 0x3f4ccccd    # 0.8f
++
++    return v0
++
++    :one
++    const/high16 v0, 0x3f800000    # 1.0f
++
++    return v0
++.end method
++
++.method public static adjustLayoutHeight(I)I
+     .locals 2
+ 
+     :try_start_0
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+     if-eqz v0, :fallback
+ 
+-    if-lez p1, :fallback
++    if-lez p0, :fallback
++
++    int-to-float v0, p0
++
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->scaleFactor()F
++
++    move-result v1
++
++    mul-float/2addr v0, v1
++
++    invoke-static {v0}, Ljava/lang/Math;->round(F)I
+ 
+-    int-to-float v0, p1
++    move-result v0
++
++    return v0
++
++    :fallback
++    return p0
++    :try_end_0
++
++    :catchall_0
++    move-exception v0
++
++    return p0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method public static adjustLayoutWidth(IIZ)I
++    .locals 3
++
++    :try_start_0
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
++
++    move-result v0
++
++    if-eqz v0, :fallback
++
++    invoke-static {p1}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->adjustLayoutHeight(I)I
++
++    move-result v2
++
++    if-lez v2, :fallback
++
++    int-to-float v0, v2
+ 
+     invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->powerSaveMode()Z
+ 
+@@ -569,7 +659,7 @@
+ .method public static draw(Landroid/graphics/Canvas;Landroid/graphics/Rect;IZZZIZ)Z
+     .locals 8
+ 
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+@@ -848,6 +938,12 @@
+     .locals 14
+ 
+     :try_start_0
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
++
++    move-result v0
++
++    if-eqz v0, :no
++
+     if-eqz p0, :no
+ 
+     if-eqz p1, :no
+@@ -984,7 +1080,7 @@
+     .locals 14
+ 
+     :try_start_0
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+@@ -1180,7 +1276,7 @@
+     .locals 3
+ 
+     :try_start_0
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+@@ -1196,6 +1292,12 @@
+ 
+     mul-float/2addr v0, v1
+ 
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->scaleFactor()F
++
++    move-result v1
++
++    mul-float/2addr v0, v1
++
+     invoke-static {v0}, Ljava/lang/Math;->round(F)I
+ 
+     move-result v0
+@@ -1221,7 +1323,7 @@
+     .locals 5
+ 
+     :try_start_0
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+@@ -1247,6 +1349,12 @@
+ 
+     mul-float/2addr v1, v2
+ 
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->scaleFactor()F
++
++    move-result v2
++
++    mul-float/2addr v1, v2
++
+     invoke-static {v1}, Ljava/lang/Math;->round(F)I
+ 
+     move-result v0
+@@ -1425,7 +1533,7 @@
+     .locals 8
+ 
+     :try_start_0
+-    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixelCached()Z
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->isCustomBatteryCached()Z
+ 
+     move-result v0
+ 
+@@ -1463,6 +1571,12 @@
+ 
+     div-float/2addr v5, v6
+ 
++    invoke-static {}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->scaleFactor()F
++
++    move-result v6
++
++    mul-float/2addr v5, v6
++
+     invoke-static {v5}, Ljava/lang/Math;->round(F)I
+ 
+     move-result v5
+--- a/smali/com/android/systemui/battery/BatteryLayoutState.smali
++++ b/smali/com/android/systemui/battery/BatteryLayoutState.smali
+@@ -103,6 +103,14 @@
+ 
+     iput p1, p0, Lcom/android/systemui/battery/BatteryLayoutState;->totalWidthPx:I
+ 
++    move/from16 p1, p14
++
++    invoke-static {p1}, Lcom/android/systemui/projectui/ProjectUiPixelBattery;->adjustLayoutHeight(I)I
++
++    move-result p1
++
++    iput p1, p0, Lcom/android/systemui/battery/BatteryLayoutState;->totalHeightPx:I
++
+     iput p15, p0, Lcom/android/systemui/battery/BatteryLayoutState;->iconWidthPx:I
+ 
+     move/from16 p1, p16

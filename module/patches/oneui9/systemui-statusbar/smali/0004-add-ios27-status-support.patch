@@ -1,0 +1,361 @@
+--- a/smali_classes2/com/android/systemui/projectui/ProjectUiStatusBarStyle.smali
++++ b/smali_classes2/com/android/systemui/projectui/ProjectUiStatusBarStyle.smali
+@@ -10,6 +10,8 @@
+ 
+ .field private static sInitialized:Z
+ 
++.field private static sIos27Available:Z
++
+ .field private static sReceiver:Lcom/android/systemui/projectui/ProjectUiStatusBarReceiver;
+ 
+ .field private static sReceiverRegistered:Z
+@@ -19,6 +21,10 @@
+ .method static constructor <clinit>()V
+     .locals 1
+ 
++    const/4 v0, 0x0
++
++    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sIos27Available:Z
++
+     const/4 v0, 0x1
+ 
+     sput v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
+@@ -41,15 +47,7 @@
+ 
+     if-nez v0, :loaded
+ 
+-    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->readStyle(Landroid/content/Context;)I
+-
+-    move-result v1
+-
+-    sput v1, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
+-
+-    const/4 v0, 0x1
+-
+-    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sInitialized:Z
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->reloadStyle(Landroid/content/Context;)V
+ 
+     :loaded
+     sget v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
+@@ -129,13 +127,15 @@
+ .end method
+ 
+ .method public static isPixel(Landroid/content/Context;)Z
+-    .locals 1
++    .locals 2
+ 
+     invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->currentStyle(Landroid/content/Context;)I
+ 
+     move-result v0
+ 
+-    if-eqz v0, :one_ui
++    const/4 v1, 0x1
++
++    if-ne v0, v1, :one_ui
+ 
+     const/4 v0, 0x1
+ 
+@@ -148,11 +148,13 @@
+ .end method
+ 
+ .method public static isPixelCached()Z
+-    .locals 1
++    .locals 2
+ 
+     sget v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
+ 
+-    if-eqz v0, :one_ui
++    const/4 v1, 0x1
++
++    if-ne v0, v1, :one_ui
+ 
+     const/4 v0, 0x1
+ 
+@@ -164,6 +166,54 @@
+     return v0
+ .end method
+ 
++.method public static isIos27(Landroid/content/Context;)Z
++    .locals 2
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->currentStyle(Landroid/content/Context;)I
++
++    move-result v0
++
++    const/4 v1, 0x2
++
++    if-ne v0, v1, :false
++
++    sget-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sIos27Available:Z
++
++    if-eqz v0, :false
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :false
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method public static isIos27Cached()Z
++    .locals 2
++
++    sget v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
++
++    const/4 v1, 0x2
++
++    if-ne v0, v1, :false
++
++    sget-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sIos27Available:Z
++
++    if-eqz v0, :false
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :false
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
+ .method public static readStyle(Landroid/content/Context;)I
+     .locals 4
+ 
+@@ -180,9 +230,24 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :try_end_0
++    if-eqz v1, :style_zero
++
++    const/4 v2, 0x2
++
++    if-ne v1, v2, :invalid_style
++
++    const/4 v0, 0x2
++
++    goto :try_end_0
+ 
++    :style_zero
+     const/4 v0, 0x0
++
++    goto :try_end_0
++
++    :invalid_style
++    const/4 v0, 0x1
++
+     :try_end_0
+     return v0
+ 
+@@ -202,7 +267,7 @@
+ .end method
+ 
+ .method public static reloadStyle(Landroid/content/Context;)V
+-    .locals 1
++    .locals 2
+ 
+     invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->readStyle(Landroid/content/Context;)I
+ 
+@@ -210,6 +275,12 @@
+ 
+     sput v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sCachedStyle:I
+ 
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->probeIos27(Landroid/content/Context;)Z
++
++    move-result v0
++
++    sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sIos27Available:Z
++
+     const/4 v0, 0x1
+ 
+     sput-boolean v0, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sInitialized:Z
+@@ -217,6 +288,73 @@
+     return-void
+ .end method
+ 
++.method private static probeIos27(Landroid/content/Context;)Z
++    .locals 5
++
++    const/4 v0, 0x0
++
++    :try_start_0
++    if-eqz p0, :use_saved_context
++
++    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
++
++    move-result-object v1
++
++    if-eqz v1, :use_passed_context
++
++    goto :have_context
++
++    :use_passed_context
++    move-object v1, p0
++
++    goto :have_context
++
++    :use_saved_context
++    sget-object v1, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->sAppContext:Landroid/content/Context;
++
++    :have_context
++    if-eqz v1, :done
++
++    invoke-virtual {v1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v2
++
++    if-eqz v2, :done
++
++    invoke-virtual {v1}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
++
++    move-result-object v1
++
++    const-string v3, "projectui_ios27_blank"
++
++    const-string v4, "drawable"
++
++    invoke-virtual {v2, v3, v4, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v1
++
++    if-eqz v1, :done
++
++    const/4 v0, 0x1
++    :try_end_0
++    goto :done
++
++    :catchall_0
++    move-exception v1
++
++    const-string v2, "ProjectUIStatusBar"
++
++    const-string v3, "ios27 probe failed"
++
++    invoke-static {v2, v3, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x0
++
++    :done
++    return v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
+ .method public static resolveBinderIcon(Landroid/widget/ImageView;Lcom/android/systemui/common/shared/model/Icon;)Landroid/graphics/drawable/Drawable;
+     .locals 4
+ 
+@@ -229,12 +367,6 @@
+ 
+     move-result-object v0
+ 
+-    invoke-static {v0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :null_result
+-
+     instance-of v1, p1, Lcom/android/systemui/common/shared/model/Icon$Resource;
+ 
+     if-eqz v1, :null_result
+@@ -271,15 +403,31 @@
+ .end method
+ 
+ .method public static resolvePixelDrawable(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;
+-    .locals 5
++    .locals 6
+ 
+     :try_start_0
++    if-eqz p0, :null_result
++
+     invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
+ 
+     move-result v0
+ 
++    if-eqz v0, :check_ios27
++
++    const/4 v5, 0x0
++
++    goto :style_ready
++
++    :check_ios27
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isIos27(Landroid/content/Context;)Z
++
++    move-result v0
++
+     if-eqz v0, :null_result
+ 
++    const/4 v5, 0x1
++
++    :style_ready
+     invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+ 
+     move-result-object v1
+@@ -288,10 +436,20 @@
+ 
+     move-result-object v2
+ 
++    if-nez v5, :ios27_map
++
+     invoke-static {v2}, Lcom/android/systemui/projectui/ProjectUiIconMap;->lookup(Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v3
+ 
++    goto :mapped
++
++    :ios27_map
++    invoke-static {v2}, Lcom/android/systemui/projectui/ProjectUiIconMap;->lookupIos27(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v3
++
++    :mapped
+     if-eqz v3, :null_result
+ 
+     const-string v0, "drawable"
+@@ -339,12 +497,6 @@
+     :try_start_0
+     if-eqz p1, :null_result
+ 
+-    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiStatusBarStyle;->isPixel(Landroid/content/Context;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :null_result
+-
+     iget-object v0, p1, Lcom/android/internal/statusbar/StatusBarIcon;->icon:Landroid/graphics/drawable/Icon;
+ 
+     if-eqz v0, :null_result
+--- a/smali_classes2/com/android/systemui/projectui/ProjectUiIconMap.smali
++++ b/smali_classes2/com/android/systemui/projectui/ProjectUiIconMap.smali
+@@ -1691,3 +1691,28 @@
+ 
+     return-object p0
+ .end method
++
++.method public static lookupIos27(Ljava/lang/String;)Ljava/lang/String;
++    .locals 3
++
++    invoke-static {p0}, Lcom/android/systemui/projectui/ProjectUiIconMap;->lookup(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    if-eqz v0, :null_result
++
++    const-string v1, "projectui_px_"
++
++    const-string v2, "projectui_ios27_"
++
++    invoke-virtual {v0, v1, v2}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
++
++    move-result-object v0
++
++    return-object v0
++
++    :null_result
++    const/4 v0, 0x0
++
++    return-object v0
++.end method

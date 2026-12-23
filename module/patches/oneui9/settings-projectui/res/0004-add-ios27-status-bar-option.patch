@@ -1,0 +1,20 @@
+--- a/res/xml/projectui_status_bar.xml
++++ b/res/xml/projectui_status_bar.xml
+@@ -3,6 +3,7 @@
+   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
+     <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_status_bar_one_ui" android:key="projectui_status_bar_one_ui" settings:allowDividerBelow="true" />
+     <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_status_bar_pixel" android:key="projectui_status_bar_pixel" settings:allowDividerBelow="true" />
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_status_bar_ios27" android:key="projectui_status_bar_ios27" settings:allowDividerBelow="true" />
+     <Preference android:persistent="false" android:title="@string/projectui_status_bar_restart_systemui" android:key="projectui_status_bar_restart_systemui" />
+     <Preference android:persistent="false" android:selectable="false" android:title="@string/projectui_status_bar_unavailable_notice" android:key="projectui_status_bar_notice" />
+ </PreferenceScreen>
+--- a/res/values/projectui_status_bar_strings.xml
++++ b/res/values/projectui_status_bar_strings.xml
+@@ -3,6 +3,7 @@
+     <string name="projectui_status_bar_title">Status Bar</string>
+     <string name="projectui_status_bar_one_ui">One UI</string>
+     <string name="projectui_status_bar_pixel">Pixel</string>
++    <string name="projectui_status_bar_ios27">iOS 27</string>
+     <string name="projectui_status_bar_restart_systemui">Restart SystemUI</string>
+     <string name="projectui_status_bar_unavailable_notice">Could not apply the status bar setting. Please try again.</string>
+ </resources>
