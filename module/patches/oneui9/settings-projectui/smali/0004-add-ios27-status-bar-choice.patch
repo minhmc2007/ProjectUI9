@@ -37,37 +37,31 @@
      iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mNoticePreference:Landroidx/preference/Preference;
  
      if-nez v0, :notice_done
-@@ -181,10 +204,28 @@
+@@ -181,10 +204,22 @@
  
      move-result v1
  
 -    if-nez v1, :try_end_0
 +    if-eqz v1, :style_zero
 +
-+    const/4 v2, 0x1
-+
-+    if-ne v1, v2, :style_one
-+
 +    const/4 v2, 0x2
 +
-+    if-eq v1, v2, :try_end_0
-+
-+    const/4 v0, 0x2
-+
-+    goto :try_end_0
++    if-ne v1, v2, :style_two
  
++    goto :try_end_0
++
 +    :style_zero
      const/4 v0, 0x0
  
 +    goto :try_end_0
 +
-+    :style_one
-+    move v0, v2
++    :style_two
++    const/4 v0, 0x2
 +
      :try_end_0
      return v0
  
-@@ -227,20 +268,41 @@
+@@ -227,20 +262,41 @@
      :one_ui_done
      iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiStatusBarFragment;->mPixelPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
  
@@ -114,7 +108,7 @@
      :done
      return-void
  .end method
-@@ -347,12 +409,25 @@
+@@ -347,12 +403,25 @@
  
      invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  
