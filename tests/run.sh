@@ -49,6 +49,7 @@ INSTALL_TRACE=""
 . "$ROOT/module/lib/device.sh"
 . "$ROOT/module/lib/manifest.sh"
 . "$ROOT/module/lib/apply.sh"
+. "$ROOT/module/lib/stock.sh"
 
 LOCK="$ROOT/toolchain.lock"
 CONTRACT=$(awk -F= '$1 == "contract" { sub(/^[^=]*=/, ""); print; exit }' "$LOCK")
@@ -243,6 +244,50 @@ fi
 check "new-file patch content written" [ "$(cat "$NEW_TARGET/res/layout/new_card.xml" 2>/dev/null)" = "<LinearLayout />
 <!-- card -->" ]
 check "new-file patch touched path recorded" [ "$(cat "$TMP/new-touched")" = "res/layout/new_card.xml" ]
+
+# Stock partition resolution stays inside read-only block mounts.
+STOCK_FIX="$TMP/stock"
+mkdir -p "$STOCK_FIX/root/system/system_ext/priv-app/Test" \
+    "$STOCK_FIX/root/system/framework" "$STOCK_FIX/product/priv-app/Test" \
+    "$STOCK_FIX/vendor/etc" "$STOCK_FIX/odm/etc" "$STOCK_FIX/system_ext/priv-app/Test"
+printf 'root\n' > "$STOCK_FIX/root/system/system_ext/priv-app/Test/Test.apk"
+printf 'framework\n' > "$STOCK_FIX/root/system/framework/framework-res.apk"
+printf 'product\n' > "$STOCK_FIX/product/priv-app/Test/Test.apk"
+printf 'vendor\n' > "$STOCK_FIX/vendor/etc/test.xml"
+printf 'odm\n' > "$STOCK_FIX/odm/etc/test.xml"
+printf 'system_ext\n' > "$STOCK_FIX/system_ext/priv-app/Test/Test.apk"
+ln -s /system/system_ext "$STOCK_FIX/root/system_ext"
+ln -s /product "$STOCK_FIX/root/system/product"
+ln -s /vendor "$STOCK_FIX/root/system/vendor"
+STOCK_MOUNT_TABLE="$STOCK_FIX/mounts"
+printf '%s|%s\n' "/" "$STOCK_FIX/root" \
+    "/product" "$STOCK_FIX/product" \
+    "/vendor" "$STOCK_FIX/vendor" \
+    "/odm" "$STOCK_FIX/odm" > "$STOCK_MOUNT_TABLE"
+STOCK_MOUNT_ACTIVE=1
+check "stock_resolve follows /system_ext into stock root" \
+    [ "$(stock_resolve /system_ext/priv-app/Test/Test.apk)" = "$STOCK_FIX/root/system/system_ext/priv-app/Test/Test.apk" ]
+check "stock_resolve reads system partition mount" \
+    [ "$(stock_resolve /system/framework/framework-res.apk)" = "$STOCK_FIX/root/system/framework/framework-res.apk" ]
+check "stock_resolve follows /system/product to product mount" \
+    [ "$(stock_resolve /system/product/priv-app/Test/Test.apk)" = "$STOCK_FIX/product/priv-app/Test/Test.apk" ]
+check "stock_resolve reads product partition mount" \
+    [ "$(stock_resolve /product/priv-app/Test/Test.apk)" = "$STOCK_FIX/product/priv-app/Test/Test.apk" ]
+check "stock_resolve reads vendor partition mount" \
+    [ "$(stock_resolve /vendor/etc/test.xml)" = "$STOCK_FIX/vendor/etc/test.xml" ]
+check "stock_resolve reads odm partition mount" \
+    [ "$(stock_resolve /odm/etc/test.xml)" = "$STOCK_FIX/odm/etc/test.xml" ]
+printf '%s|%s\n' "/system_ext" "$STOCK_FIX/system_ext" >> "$STOCK_MOUNT_TABLE"
+check "stock_resolve prefers dedicated system_ext partition mount" \
+    [ "$(stock_resolve /system_ext/priv-app/Test/Test.apk)" = "$STOCK_FIX/system_ext/priv-app/Test/Test.apk" ]
+if stock_resolve /system/missing.apk >/dev/null 2>&1; then
+    bad "stock_resolve rejects missing stock files"
+else
+    ok "stock_resolve rejects missing stock files"
+fi
+STOCK_MOUNT_ACTIVE=0
+check "stock_resolve uses live path without stock mounts" \
+    [ "$(stock_resolve /system/framework/framework-res.apk)" = "/system/framework/framework-res.apk" ]
 
 # APK patch scopes.
 check "patch_scope_from_rel reads res scope" [ "$(patch_scope_from_rel settings-about/res/0001.patch)" = "res" ]
