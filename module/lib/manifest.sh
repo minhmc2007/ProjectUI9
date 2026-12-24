@@ -6,7 +6,7 @@ manifest_get() {
     mg_key=$3
     awk -v sec="$mg_section" -v key="$mg_key" '
         /^[ \t\r]*$/ || /^[ \t]*#/ { next }
-        /^\[/ {
+        /^[ \t]*\[/ {
             h = $0
             sub(/\r$/, "", h)
             sub(/^[ \t]*\[/, "", h)
@@ -41,7 +41,7 @@ manifest_values() {
     mv_key=$3
     awk -v sec="$mv_section" -v key="$mv_key" '
         /^[ \t\r]*$/ || /^[ \t]*#/ { next }
-        /^\[/ {
+        /^[ \t]*\[/ {
             h = $0
             sub(/\r$/, "", h)
             sub(/^[ \t]*\[/, "", h)
@@ -69,13 +69,44 @@ manifest_values() {
     ' "$mv_file"
 }
 
+manifest_keys() {
+    mk_file=$1
+    mk_section=$2
+    mk_prefix=$3
+    awk -v sec="$mk_section" -v prefix="$mk_prefix" '
+        /^[ \t\r]*$/ || /^[ \t]*#/ { next }
+        /^[ \t]*\[/ {
+            h = $0
+            sub(/\r$/, "", h)
+            sub(/^[ \t]*\[/, "", h)
+            sub(/\][ \t]*$/, "", h)
+            sub(/^[ \t]+/, "", h)
+            sub(/[ \t]+$/, "", h)
+            cur = h
+            next
+        }
+        cur == sec {
+            line = $0
+            sub(/\r$/, "", line)
+            eq = index(line, "=")
+            if (eq > 0) {
+                k = substr(line, 1, eq - 1)
+                gsub(/[ \t]/, "", k)
+                if (index(k, prefix) == 1) print k
+            }
+        }
+    ' "$mk_file"
+}
+
 manifest_sections() {
     ms_file=$1
     ms_kind=$2
     awk -v kind="$ms_kind" '
-        /^\[/ {
+        /^[ \t]*\[/ {
             line = $0
             sub(/\r$/, "", line)
+            sub(/^[ \t]+/, "", line)
+            sub(/[ \t]+$/, "", line)
             if (line ~ ("^\\[" kind " [a-z0-9][a-z0-9-]*\\]$")) {
                 sub("^\\[" kind " ", "", line)
                 sub(/\]$/, "", line)
@@ -108,7 +139,7 @@ manifest_sha_values() {
     mf_section=$2
     awk -v sec="$mf_section" '
         /^[ \t\r]*$/ || /^[ \t]*#/ { next }
-        /^\[/ {
+        /^[ \t]*\[/ {
             h = $0
             sub(/\r$/, "", h)
             sub(/^[ \t]*\[/, "", h)
@@ -140,6 +171,7 @@ manifest_runtime_check() {
     mrc_manifest=$1
     mrc_dir=$2
     mrc_contract=$3
+    mrc_allow_missing=${4:-0}
     [ -f "$mrc_manifest" ] || { set_error manifest "missing manifest: $mrc_manifest"; return 1; }
     mrc_expected_id=$(basename -- "$mrc_dir")
     mrc_id=$(manifest_get "$mrc_manifest" patchset id)
@@ -172,6 +204,101 @@ manifest_runtime_check() {
             xml|apk|jar|file) ;;
             *) set_error manifest "manifest $mrc_manifest target $mrc_t has invalid kind '${mrc_kind:-empty}'"; return 1 ;;
         esac
+        mrc_skeys=$(manifest_keys "$mrc_manifest" "target $mrc_t" "sha256")
+        mrc_sseen=" "
+        for mrc_sk in $mrc_skeys; do
+            case "$mrc_sk" in
+                sha256.*)
+                    mrc_sp=${mrc_sk#sha256.}
+                    [ -n "$mrc_sp" ] || {
+                        set_error manifest "manifest $mrc_manifest target $mrc_t has malformed key '$mrc_sk'"
+                        return 1
+                    }
+                    ;;
+                *)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has malformed key '$mrc_sk'"
+                    return 1
+                    ;;
+            esac
+            case " $mrc_profiles " in
+                *" $mrc_sp "*) ;;
+                *)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t references unknown profile '$mrc_sp'"
+                    return 1
+                    ;;
+            esac
+            case "$mrc_sseen" in
+                *" $mrc_sk "*)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has duplicate key $mrc_sk"
+                    return 1
+                    ;;
+            esac
+            mrc_sseen="$mrc_sseen$mrc_sk "
+            mrc_sv=$(manifest_get "$mrc_manifest" "target $mrc_t" "$mrc_sk")
+            if ! is_hex64 "$mrc_sv"; then
+                set_error manifest "manifest $mrc_manifest target $mrc_t has invalid $mrc_sk '$mrc_sv'"
+                return 1
+            fi
+        done
+        for mrc_p in $mrc_profiles; do
+            mrc_sv=$(manifest_get "$mrc_manifest" "target $mrc_t" "sha256.$mrc_p")
+            if [ -z "$mrc_sv" ]; then
+                set_error manifest "manifest $mrc_manifest target $mrc_t is missing sha256.$mrc_p"
+                return 1
+            fi
+        done
+        mrc_pkeys=$(manifest_keys "$mrc_manifest" "target $mrc_t" "patched-sha256")
+        if [ "$mrc_kind" = "xml" ]; then
+            if [ -n "$mrc_pkeys" ]; then
+                set_error manifest "manifest $mrc_manifest xml target $mrc_t must not list patched-sha256"
+                return 1
+            fi
+        else
+            for mrc_p in $mrc_profiles; do
+                mrc_pv=$(manifest_get "$mrc_manifest" "target $mrc_t" "patched-sha256.$mrc_p")
+                if [ -z "$mrc_pv" ]; then
+                    if [ "$mrc_allow_missing" = "1" ]; then
+                        continue
+                    fi
+                    set_error manifest "manifest $mrc_manifest target $mrc_t is missing patched-sha256.$mrc_p"
+                    return 1
+                fi
+                if ! is_hex64 "$mrc_pv"; then
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has invalid patched-sha256.$mrc_p '$mrc_pv'"
+                    return 1
+                fi
+            done
+        fi
+        mrc_pseen=" "
+        for mrc_pk in $mrc_pkeys; do
+            case "$mrc_pk" in
+                patched-sha256.*)
+                    mrc_pp=${mrc_pk#patched-sha256.}
+                    [ -n "$mrc_pp" ] || {
+                        set_error manifest "manifest $mrc_manifest target $mrc_t has malformed key '$mrc_pk'"
+                        return 1
+                    }
+                    ;;
+                *)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has malformed key '$mrc_pk'"
+                    return 1
+                    ;;
+            esac
+            case " $mrc_profiles " in
+                *" $mrc_pp "*) ;;
+                *)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t references unknown profile '$mrc_pp'"
+                    return 1
+                    ;;
+            esac
+            case "$mrc_pseen" in
+                *" $mrc_pk "*)
+                    set_error manifest "manifest $mrc_manifest target $mrc_t has duplicate key $mrc_pk"
+                    return 1
+                    ;;
+            esac
+            mrc_pseen="$mrc_pseen$mrc_pk "
+        done
         mrc_path=$(manifest_get "$mrc_manifest" "target $mrc_t" path)
         safe_abs_path "$mrc_path" || { set_error manifest "manifest $mrc_manifest target $mrc_t has invalid path '$mrc_path'"; return 1; }
         if [ "$mrc_kind" = "file" ]; then
@@ -201,7 +328,11 @@ manifest_runtime_check() {
                     return 1
                 fi
             fi
-            manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"
+            if ! manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"; then
+                rm -f "$WORKSPACE/plan/.patches.$$"
+                set_error manifest "manifest $mrc_manifest target $mrc_t patch list unreadable"
+                return 1
+            fi
             if [ -s "$WORKSPACE/plan/.patches.$$" ]; then
                 rm -f "$WORKSPACE/plan/.patches.$$"
                 set_error manifest "manifest $mrc_manifest file target $mrc_t must not list patch"
@@ -215,7 +346,11 @@ manifest_runtime_check() {
                 set_error manifest "manifest $mrc_manifest target $mrc_t allows source/mode only for kind=file"
                 return 1
             fi
-            manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"
+            if ! manifest_values "$mrc_manifest" "target $mrc_t" patch > "$WORKSPACE/plan/.patches.$$"; then
+                rm -f "$WORKSPACE/plan/.patches.$$"
+                set_error manifest "manifest $mrc_manifest target $mrc_t patch list unreadable"
+                return 1
+            fi
             if [ ! -s "$WORKSPACE/plan/.patches.$$" ]; then
                 rm -f "$WORKSPACE/plan/.patches.$$"
                 set_error manifest "manifest $mrc_manifest target $mrc_t has no patch"
@@ -244,7 +379,11 @@ manifest_runtime_check() {
             rm -f "$WORKSPACE/plan/.patches.$$"
         fi
 
-        manifest_values "$mrc_manifest" "target $mrc_t" remove > "$WORKSPACE/plan/.removes.$$"
+        if ! manifest_values "$mrc_manifest" "target $mrc_t" remove > "$WORKSPACE/plan/.removes.$$"; then
+            rm -f "$WORKSPACE/plan/.removes.$$"
+            set_error manifest "manifest $mrc_manifest target $mrc_t remove list unreadable"
+            return 1
+        fi
         while IFS= read -r mrc_rm; do
             [ -n "$mrc_rm" ] || continue
             if ! safe_abs_path "$mrc_rm"; then
@@ -305,7 +444,19 @@ manifest_select_patchsets() {
     if ! awk -F'|' '
         $2 in seen_id { print "target id " $2 " is declared more than once (" seen_id[$2] ", " $1 ")"; bad=1 }
         $3 in seen_path { print "target path " $3 " is declared more than once (" seen_path[$3] ", " $1 ")"; bad=1 }
-        { if (!($2 in seen_id)) seen_id[$2] = $1; if (!($3 in seen_path)) seen_path[$3] = $1 }
+        {
+            if (!($3 in seen_path)) {
+                for (i = 1; i <= path_count; i++) {
+                    op = seen_paths[i]
+                    if (index($3, op "/") == 1 || index(op, $3 "/") == 1) {
+                        print "target path " $3 " overlaps " op " (" $1 ")"; bad=1
+                    }
+                }
+                seen_paths[++path_count] = $3
+            }
+            if (!($2 in seen_id)) seen_id[$2] = $1
+            if (!($3 in seen_path)) seen_path[$3] = $1
+        }
         END { exit bad }
     ' "$msp_out.targets" > "$msp_out.conflict"; then
         set_error manifest "manifest conflict: $(tr '\n' ' ' < "$msp_out.conflict")"

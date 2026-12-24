@@ -41,11 +41,14 @@ set_error() {
     # stage, reason, optional command/exit/output file
     LAST_ERROR_STAGE=$1
     LAST_ERROR_REASON=$(sanitize_line "$2")
+    LAST_ERROR_COMMAND=""
+    LAST_ERROR_EXIT=""
+    LAST_ERROR_OUTPUT_FILE=""
     FAILURE_STAGE=$1
     FAILURE_REASON=$LAST_ERROR_REASON
-    if [ "$#" -ge 3 ]; then FAIL_COMMAND=$3; fi
-    if [ "$#" -ge 4 ]; then FAIL_EXIT=$4; fi
-    if [ "$#" -ge 5 ]; then FAIL_OUTPUT_FILE=$5; fi
+    if [ "$#" -ge 3 ]; then LAST_ERROR_COMMAND=$3; FAIL_COMMAND=$3; fi
+    if [ "$#" -ge 4 ]; then LAST_ERROR_EXIT=$4; FAIL_EXIT=$4; fi
+    if [ "$#" -ge 5 ]; then LAST_ERROR_OUTPUT_FILE=$5; FAIL_OUTPUT_FILE=$5; fi
     pu_log "ERROR [$1]: $LAST_ERROR_REASON"
 }
 
@@ -142,6 +145,13 @@ patch_scope_from_rel() {
     psr_scope=${psr_rest%%/*}
     case "$psr_scope" in
         res|smali) printf '%s\n' "$psr_scope"; return 0 ;;
+    esac
+    return 1
+}
+
+target_kind_is_reusable() {
+    case "$1" in
+        apk|jar|file) return 0 ;;
     esac
     return 1
 }

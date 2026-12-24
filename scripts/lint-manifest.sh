@@ -54,7 +54,7 @@ for manifest in $manifests; do
             return 1
         }
         /^[ \t]*$/ || /^[ \t]*#/ { next }
-        /^\[/ {
+        /^[ \t]*\[/ {
             header = trim($0)
             if (header == "[patchset]") {
                 if (section != "") fail("missing blank line? nested section at line " NR)
@@ -117,6 +117,13 @@ for manifest in $manifests; do
                     seen[k] = val
                     t_sha[sid SUBSEP pid] = val
                     t_sha_count[sid]++
+                } else if (key ~ /^patched-sha256\./) {
+                    pid = substr(key, 16)
+                    if (pid == "") fail("bad patched-sha256 key in target " sid)
+                    if (k in seen) fail("duplicate key " key " in target " sid)
+                    seen[k] = val
+                    t_psha[sid SUBSEP pid] = val
+                    t_psha_count[sid]++
                 } else if (key == "kind" || key == "path" || key == "source" || key == "mode") {
                     if (k in seen) fail("duplicate key " key " in target " sid)
                     seen[k] = val
@@ -156,7 +163,15 @@ for manifest in $manifests; do
                 if (seen["target:" tid ":path"] == "") fail("target " tid " missing path")
                 else if (!check_abs_path(path)) fail("target " tid " has invalid path: " path)
                 else if (path in target_path_seen) fail("duplicate target path: " path)
-                else target_path_seen[path] = tid
+                else {
+                    for (tpi = 1; tpi <= target_path_count; tpi++) {
+                        op = target_path_list[tpi]
+                        if (index(path, op "/") == 1 || index(op, path "/") == 1)
+                            fail("target " tid " path overlaps " op)
+                    }
+                    target_path_seen[path] = tid
+                    target_path_list[++target_path_count] = path
+                }
                 if (kind == "file") {
                     src = seen["target:" tid ":source"]
                     if (src == "") fail("file target " tid " missing source")
@@ -190,9 +205,23 @@ for manifest in $manifests; do
                     if (hv == "") fail("target " tid " missing sha256." pid)
                     else if (hv !~ /^[0-9a-f]{64}$/) fail("target " tid " has invalid sha256." pid ": " hv)
                 }
+                if (kind == "xml") {
+                    if (t_psha_count[tid] > 0) fail("xml target " tid " must not list patched-sha256.<profile>")
+                } else {
+                    for (m = 1; m <= profile_count; m++) {
+                        pid = profile_ids[m]
+                        hv = t_psha[tid SUBSEP pid]
+                        if (hv == "") fail("target " tid " missing patched-sha256." pid)
+                        else if (hv !~ /^[0-9a-f]{64}$/) fail("target " tid " has invalid patched-sha256." pid ": " hv)
+                    }
+                }
             }
             # Reject sha256 keys that do not name a declared profile.
             for (key in t_sha) {
+                split(key, parts, SUBSEP)
+                if (!(parts[2] in profile_seen)) fail("target " parts[1] " references unknown profile " parts[2])
+            }
+            for (key in t_psha) {
                 split(key, parts, SUBSEP)
                 if (!(parts[2] in profile_seen)) fail("target " parts[1] " references unknown profile " parts[2])
             }
@@ -205,27 +234,39 @@ for manifest in $manifests; do
     # Patch references must exist inside the patch set directory and carry safe,
     # in-scope headers.
     awk '
+        function flush_target() {
+            for (pi = 1; pi <= patch_count; pi++) print target_kind "|" patches[pi]
+            patch_count = 0
+            target_kind = ""
+        }
         /^[ \t]*#/ || /^[ \t]*$/ { next }
-        /^\[/ {
-            in_target = ($0 ~ /^\[target /)
-            in_kind = ""
+        /^[ \t]*\[/ {
+            flush_target()
+            h = $0
+            sub(/\r$/, "", h)
+            sub(/^[ \t]+/, "", h)
+            sub(/[ \t]+$/, "", h)
+            in_target = (h ~ /^\[target /)
             next
         }
-        in_target && /^kind=/ {
-            v = $0
-            sub(/^kind=/, "", v)
-            sub(/\r$/, "", v)
-            gsub(/^[ \t]+|[ \t]+$/, "", v)
-            in_kind = v
-            next
+        {
+            if (!in_target) next
+            line = $0
+            sub(/\r$/, "", line)
+            eq = index(line, "=")
+            if (eq == 0) next
+            key = substr(line, 1, eq - 1)
+            gsub(/[ \t]/, "", key)
+            val = substr(line, eq + 1)
+            sub(/^[ \t]+/, "", val)
+            sub(/[ \t]+$/, "", val)
+            if (key == "kind") {
+                target_kind = val
+            } else if (key == "patch") {
+                patches[++patch_count] = val
+            }
         }
-        in_target && /^patch=/ {
-            v = $0
-            sub(/^patch=/, "", v)
-            sub(/\r$/, "", v)
-            gsub(/^[ \t]+|[ \t]+$/, "", v)
-            print in_kind "|" v
-        }
+        END { flush_target() }
     ' "$manifest" | while IFS='|' read -r target_kind rel; do
         case "$rel" in
             /*|../*|*/../*|*/..|..) echo "lint: $manifest: patch path escapes patch set: $rel" >&2; exit 3 ;;
@@ -303,11 +344,27 @@ for manifest in $manifests; do
 
     awk '
         /^[ \t]*#/ || /^[ \t]*$/ { next }
-        /^\[/ { in_target = ($0 ~ /^\[target /); next }
-        in_target && /^source=/ {
-            sub(/^source=/, "")
-            sub(/\r$/, "")
-            print
+        /^[ \t]*\[/ {
+            h = $0
+            sub(/\r$/, "", h)
+            sub(/^[ \t]+/, "", h)
+            sub(/[ \t]+$/, "", h)
+            in_target = (h ~ /^\[target /)
+            next
+        }
+        {
+            if (!in_target) next
+            line = $0
+            sub(/\r$/, "", line)
+            eq = index(line, "=")
+            if (eq == 0) next
+            key = substr(line, 1, eq - 1)
+            gsub(/[ \t]/, "", key)
+            if (key != "source") next
+            val = substr(line, eq + 1)
+            sub(/^[ \t]+/, "", val)
+            sub(/[ \t]+$/, "", val)
+            print val
         }
     ' "$manifest" | while IFS= read -r rel; do
         case "$rel" in

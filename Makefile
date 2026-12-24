@@ -6,7 +6,7 @@ PROJECT_VERSION := $(PROJECT_VERSION_MAJOR).$(PROJECT_VERSION_MINOR)
 
 export PROJECT_VERSION
 
-.PHONY: all build tools test lint validate clean
+.PHONY: all build tools test lint validate fingerprints clean
 
 all: build
 
@@ -24,6 +24,9 @@ lint:
 
 validate: tools
 	./scripts/validate.sh
+
+fingerprints:
+	./scripts/fingerprints.sh
 
 clean:
 	rm -rf build
