@@ -23,7 +23,7 @@
 @@ -0,0 +1,8 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <string name="projectui_status_bar_title">Status Bar</string>
++    <string name="projectui_status_bar_title">Status bar</string>
 +    <string name="projectui_status_bar_one_ui">One UI</string>
 +    <string name="projectui_status_bar_pixel">Pixel</string>
 +    <string name="projectui_status_bar_restart_systemui">Restart SystemUI</string>

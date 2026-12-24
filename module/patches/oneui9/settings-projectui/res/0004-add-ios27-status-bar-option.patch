@@ -11,7 +11,7 @@
 --- a/res/values/projectui_status_bar_strings.xml
 +++ b/res/values/projectui_status_bar_strings.xml
 @@ -3,6 +3,7 @@
-     <string name="projectui_status_bar_title">Status Bar</string>
+     <string name="projectui_status_bar_title">Status bar</string>
      <string name="projectui_status_bar_one_ui">One UI</string>
      <string name="projectui_status_bar_pixel">Pixel</string>
 +    <string name="projectui_status_bar_ios27">iOS 27</string>
