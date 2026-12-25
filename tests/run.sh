@@ -733,7 +733,7 @@ rebuild_target() {
     return 0
 }
 mknod() {
-    : > "$1" 2>/dev/null || return 1
+    mkfifo "$1" 2>/dev/null || return 1
     chmod 000 "$1" 2>/dev/null || true
 }
 
