@@ -1,0 +1,395 @@
+--- a/smali_classes3/com/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment.smali
++++ b/smali_classes3/com/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment.smali
+@@ -1,7 +1,18 @@
+ .class public Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;
+ .super Lcom/android/settings/dashboard/DashboardFragment;
++.implements Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
+ .source "ProjectUiUnlockAnimationFragment.java"
+ 
++# instance fields
++.field public mColorOs17Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++.field public mIosPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++.field public mNoticePreference:Landroidx/preference/Preference;
++
++.field public mOffPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++
+ # direct methods
+ .method public constructor <init>()V
+     .locals 0
+@@ -11,6 +22,288 @@
+     return-void
+ .end method
+ 
++.method private applyStyle(I)V
++    .locals 4
++
++    if-ltz p1, :invalid_style
++
++    const/4 v0, 0x2
++
++    if-le p1, v0, :style_ok
++
++    :invalid_style
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->refreshState()V
++
++    return-void
++
++    :style_ok
++    const/4 v3, 0x0
++
++    :try_start_0
++    invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    if-eqz v0, :after_try
++
++    invoke-virtual {v0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v1
++
++    if-eqz v1, :after_try
++
++    const-string v2, "projectui_unlock_animation_style"
++
++    invoke-static {v1, v2, p1}, Landroid/provider/Settings$Secure;->putInt(Landroid/content/ContentResolver;Ljava/lang/String;I)Z
++
++    move-result v3
++
++    :try_end_0
++    goto :after_try
++
++    :catchall_0
++    move-exception v0
++
++    const-string v1, "ProjectUiUnlockAnimation"
++
++    const-string v2, "applyStyle failed"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v3, 0x0
++
++    :after_try
++    if-eqz v3, :write_failed
++
++    const/4 v0, 0x0
++
++    invoke-direct {p0, v0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->setNoticeVisible(Z)V
++
++    goto :refresh
++
++    :write_failed
++    const/4 v0, 0x1
++
++    invoke-direct {p0, v0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->setNoticeVisible(Z)V
++
++    :refresh
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->refreshState()V
++
++    return-void
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method private ensurePreferences()V
++    .locals 2
++
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mOffPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-nez v0, :off_done
++
++    const-string v0, "projectui_unlock_animation_off"
++
++    invoke-virtual {p0, v0}, Landroidx/preference/PreferenceFragmentCompat;->findPreference(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
++
++    move-result-object v0
++
++    instance-of v1, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :off_done
++
++    check-cast v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mOffPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object p0, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;->mListener:Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
++
++    :off_done
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mIosPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-nez v0, :ios_done
++
++    const-string v0, "projectui_unlock_animation_ios"
++
++    invoke-virtual {p0, v0}, Landroidx/preference/PreferenceFragmentCompat;->findPreference(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
++
++    move-result-object v0
++
++    instance-of v1, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :ios_done
++
++    check-cast v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mIosPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object p0, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;->mListener:Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
++
++    :ios_done
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mColorOs17Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-nez v0, :coloros_done
++
++    const-string v0, "projectui_unlock_animation_coloros17"
++
++    invoke-virtual {p0, v0}, Landroidx/preference/PreferenceFragmentCompat;->findPreference(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
++
++    move-result-object v0
++
++    instance-of v1, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :coloros_done
++
++    check-cast v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mColorOs17Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    iput-object p0, v0, Lcom/samsung/android/settings/widget/SecRadioButtonPreference;->mListener:Lcom/samsung/android/settings/widget/SecRadioButtonPreference$OnClickListener;
++
++    :coloros_done
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mNoticePreference:Landroidx/preference/Preference;
++
++    if-nez v0, :notice_done
++
++    const-string v0, "projectui_unlock_animation_notice"
++
++    invoke-virtual {p0, v0}, Landroidx/preference/PreferenceFragmentCompat;->findPreference(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
++
++    move-result-object v0
++
++    iput-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mNoticePreference:Landroidx/preference/Preference;
++
++    :notice_done
++    return-void
++.end method
++
++.method private readStyle()I
++    .locals 4
++
++    const/4 v0, 0x0
++
++    :try_start_0
++    invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getContext()Landroid/content/Context;
++
++    move-result-object v1
++
++    if-eqz v1, :after_try
++
++    invoke-virtual {v1}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v1
++
++    if-eqz v1, :after_try
++
++    const-string v2, "projectui_unlock_animation_style"
++
++    const/4 v3, 0x0
++
++    invoke-static {v1, v2, v3}, Landroid/provider/Settings$Secure;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
++
++    move-result v1
++
++    if-ltz v1, :after_try
++
++    const/4 v2, 0x2
++
++    if-gt v1, v2, :after_try
++
++    move v0, v1
++
++    :try_end_0
++    goto :after_try
++
++    :catchall_0
++    move-exception v1
++
++    const-string v2, "ProjectUiUnlockAnimation"
++
++    const-string v3, "readStyle failed"
++
++    invoke-static {v2, v3, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    const/4 v0, 0x0
++
++    :after_try
++    return v0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++.end method
++
++.method private refreshState()V
++    .locals 3
++
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->readStyle()I
++
++    move-result v0
++
++    iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mOffPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :off_done
++
++    if-eqz v0, :off_true
++
++    const/4 v2, 0x0
++
++    goto :set_off
++
++    :off_true
++    const/4 v2, 0x1
++
++    :set_off
++    invoke-virtual {v1, v2}, Landroidx/preference/TwoStatePreference;->setChecked(Z)V
++
++    :off_done
++    iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mIosPreference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :ios_done
++
++    const/4 v2, 0x1
++
++    if-ne v0, v2, :ios_false
++
++    goto :set_ios
++
++    :ios_false
++    const/4 v2, 0x0
++
++    :set_ios
++    invoke-virtual {v1, v2}, Landroidx/preference/TwoStatePreference;->setChecked(Z)V
++
++    :ios_done
++    iget-object v1, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mColorOs17Preference:Lcom/samsung/android/settings/widget/SecRadioButtonPreference;
++
++    if-eqz v1, :done
++
++    const/4 v2, 0x2
++
++    if-ne v0, v2, :coloros_false
++
++    const/4 v2, 0x1
++
++    goto :set_coloros
++
++    :coloros_false
++    const/4 v2, 0x0
++
++    :set_coloros
++    invoke-virtual {v1, v2}, Landroidx/preference/TwoStatePreference;->setChecked(Z)V
++
++    :done
++    return-void
++.end method
++
++.method private setNoticeVisible(Z)V
++    .locals 1
++
++    iget-object v0, p0, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->mNoticePreference:Landroidx/preference/Preference;
++
++    if-eqz v0, :done
++
++    invoke-virtual {v0, p1}, Landroidx/preference/Preference;->setVisible(Z)V
++
++    :done
++    return-void
++.end method
++
+ 
+ # virtual methods
+ .method public final getLogTag()Ljava/lang/String;
+@@ -61,3 +354,84 @@
+ 
+     return v0
+ .end method
++
++.method public onRadioButtonClicked(Lcom/samsung/android/settings/widget/SecRadioButtonPreference;)V
++    .locals 3
++
++    if-eqz p1, :done
++
++    invoke-virtual {p1}, Landroidx/preference/Preference;->getKey()Ljava/lang/String;
++
++    move-result-object v0
++
++    if-eqz v0, :done
++
++    const-string v1, "projectui_unlock_animation_off"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :not_off
++
++    const/4 v2, 0x0
++
++    goto :have_style
++
++    :not_off
++    const-string v1, "projectui_unlock_animation_ios"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :not_ios
++
++    const/4 v2, 0x1
++
++    goto :have_style
++
++    :not_ios
++    const-string v1, "projectui_unlock_animation_coloros17"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-eqz v0, :done
++
++    const/4 v2, 0x2
++
++    :have_style
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->readStyle()I
++
++    move-result v0
++
++    if-ne v2, v0, :changed
++
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->refreshState()V
++
++    return-void
++
++    :changed
++    invoke-direct {p0, v2}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->applyStyle(I)V
++
++    :done
++    return-void
++.end method
++
++.method public onResume()V
++    .locals 1
++
++    invoke-super {p0}, Lcom/android/settings/dashboard/DashboardFragment;->onResume()V
++
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->ensurePreferences()V
++
++    const/4 v0, 0x0
++
++    invoke-direct {p0, v0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->setNoticeVisible(Z)V
++
++    invoke-direct {p0}, Lcom/samsung/android/settings/projectui/ProjectUiUnlockAnimationFragment;->refreshState()V
++
++    return-void
++.end method

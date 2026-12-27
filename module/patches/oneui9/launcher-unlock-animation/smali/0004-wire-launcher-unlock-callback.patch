@@ -1,0 +1,122 @@
+--- a/smali_classes2/com/android/systemui/shared/system/InteractionJankMonitorWrapper.smali
++++ b/smali_classes2/com/android/systemui/shared/system/InteractionJankMonitorWrapper.smali
+@@ -103,6 +103,18 @@
+ .method public static begin(Landroid/view/View;I)V
+     .locals 1
+ 
++    if-eqz p0, :projectui_attached
++
++    invoke-virtual {p0}, Landroid/view/View;->isAttachedToWindow()Z
++
++    move-result v0
++
++    if-eqz v0, :projectui_attached
++
++    return-void
++
++    :projectui_attached
++
+     .line 1
+     invoke-static {}, Lcom/android/internal/jank/InteractionJankMonitor;->getInstance()Lcom/android/internal/jank/InteractionJankMonitor;
+ 
+@@ -114,7 +126,19 @@
+ .end method
+ 
+ .method public static begin(Landroid/view/View;IJ)V
+-    .locals 0
++    .locals 1
++
++    if-eqz p0, :projectui_attached
++
++    invoke-virtual {p0}, Landroid/view/View;->isAttachedToWindow()Z
++
++    move-result v0
++
++    if-eqz v0, :projectui_attached
++
++    return-void
++
++    :projectui_attached
+ 
+     .line 2
+     invoke-static {p1, p0}, Lcom/android/internal/jank/InteractionJankMonitor$Configuration$Builder;->withView(ILandroid/view/View;)Lcom/android/internal/jank/InteractionJankMonitor$Configuration$Builder;
+@@ -137,7 +161,19 @@
+ .end method
+ 
+ .method public static begin(Landroid/view/View;ILjava/lang/String;)V
+-    .locals 0
++    .locals 1
++
++    if-eqz p0, :projectui_attached
++
++    invoke-virtual {p0}, Landroid/view/View;->isAttachedToWindow()Z
++
++    move-result v0
++
++    if-eqz v0, :projectui_attached
++
++    return-void
++
++    :projectui_attached
+ 
+     .line 5
+     invoke-static {p1, p0}, Lcom/android/internal/jank/InteractionJankMonitor$Configuration$Builder;->withView(ILandroid/view/View;)Lcom/android/internal/jank/InteractionJankMonitor$Configuration$Builder;
+--- a/smali_classes3/v5/t.smali
++++ b/smali_classes3/v5/t.smali
+@@ -27,8 +27,46 @@
+ .end method
+ 
+ .method public final e(Landroid/view/View;JJ)V
+-    .locals 2
++    .locals 6
+ 
++    const/4 v0, 0x0
++
++    :try_start_hook
++    invoke-static {p1, p4, p5}, Lcom/projectui/unlock/UnlockAnimationController;->handleUnlock(Landroid/view/View;J)Z
++
++    move-result v0
++
++    if-eqz v0, :projectui_root_ready
++
++    invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
++
++    move-result-object v1
++
++    new-instance v2, Landroid/view/View;
++
++    invoke-direct {v2, v1}, Landroid/view/View;-><init>(Landroid/content/Context;)V
++
++    move-object p1, v2
++
++    :projectui_root_ready
++    :try_end_hook
++    goto :projectui_after_hook
++
++    :catchall_hook
++    move-exception v3
++
++    const/4 v0, 0x0
++
++    :try_start_reset
++    invoke-static {}, Lcom/projectui/unlock/UnlockAnimationController;->resetCurrent()V
++    :try_end_reset
++    .catchall {:try_start_reset .. :try_end_reset} :catchall_reset
++    goto :projectui_after_hook
++
++    :catchall_reset
++    move-exception v3
++
++    :projectui_after_hook
+     const-string v0, "rootView"
+ 
+     invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+@@ -92,6 +130,8 @@
+         0x0
+         0x3f800000    # 1.0f
+     .end array-data
++    .catchall {:try_start_hook .. :try_end_hook} :catchall_hook
++    .catchall {:try_start_reset .. :try_end_reset} :catchall_reset
+ .end method
+ 
+ .method public final playUnlockAnimation(ZJJ)V

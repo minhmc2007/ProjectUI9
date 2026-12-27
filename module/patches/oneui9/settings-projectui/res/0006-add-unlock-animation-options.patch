@@ -1,0 +1,23 @@
+--- a/res/xml/projectui_unlock_animation.xml
++++ b/res/xml/projectui_unlock_animation.xml
+@@ -1,3 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <PreferenceScreen android:title="@string/projectui_unlock_animation_title" android:key="projectui_unlock_animation_screen"
+-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto" />
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_unlock_animation_off" android:key="projectui_unlock_animation_off" settings:allowDividerBelow="true" />
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_unlock_animation_ios" android:key="projectui_unlock_animation_ios" settings:allowDividerBelow="true" />
++    <com.samsung.android.settings.widget.SecRadioButtonPreference android:persistent="false" android:title="@string/projectui_unlock_animation_coloros17" android:key="projectui_unlock_animation_coloros17" settings:allowDividerBelow="true" />
++    <Preference android:persistent="false" android:selectable="false" android:title="@string/projectui_unlock_animation_failed_notice" android:key="projectui_unlock_animation_notice" />
++</PreferenceScreen>
+--- a/res/values/projectui_unlock_animation_strings.xml
++++ b/res/values/projectui_unlock_animation_strings.xml
+@@ -1,4 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="projectui_unlock_animation_title">Unlock animation</string>
++    <string name="projectui_unlock_animation_off">Off</string>
++    <string name="projectui_unlock_animation_ios">iOS</string>
++    <string name="projectui_unlock_animation_coloros17">ColorOS 17</string>
++    <string name="projectui_unlock_animation_failed_notice">Could not save the unlock animation setting. Please try again.</string>
+ </resources>
