@@ -1,7 +1,7 @@
 # Temporary workspace lifecycle and free-space checks.
 
-WORKSPACE=""
-INSTALL_TRACE=""
+WORKSPACE=${WORKSPACE:-}
+INSTALL_TRACE=${INSTALL_TRACE:-}
 
 workspace_check_free() {
     wcf_path=$1
@@ -29,8 +29,38 @@ workspace_check_free() {
     return 0
 }
 
+workspace_base_is_usable() {
+    wbu_path=$1
+    [ -d "$wbu_path" ] && [ -w "$wbu_path" ] || return 1
+    wbu_probe="$wbu_path/.projectui-workspace-probe-$$"
+    if : > "$wbu_probe" 2>/dev/null; then
+        rm -f "$wbu_probe" 2>/dev/null || true
+        return 0
+    fi
+    return 1
+}
+
+workspace_base_select() {
+    # KernelSU exports TMPDIR=/dev/tmp, which lives on a small tmpfs. Only use
+    # disk-backed locations so large APK decode trees cannot exhaust RAM.
+    for wbs_path in "${PROJECTUI_WORKSPACE_BASE:-}" /data/local/tmp; do
+        [ -n "$wbs_path" ] || continue
+        if workspace_base_is_usable "$wbs_path"; then
+            printf '%s\n' "$wbs_path"
+            return 0
+        fi
+    done
+    return 1
+}
+
 workspace_init() {
-    base=${TMPDIR:-/data/local/tmp}
+    base=${1:-}
+    if [ -z "$base" ]; then
+        base=$(workspace_base_select) || {
+            set_error workspace "no writable workspace base directory"
+            return 1
+        }
+    fi
     mkdir -p "$base" 2>/dev/null || {
         set_error workspace "cannot create workspace base $base"
         return 1

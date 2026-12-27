@@ -40,7 +40,7 @@ stage_target_apply() {
         set_error stage "staged destination still exists for $sta_target"
         return 1
     fi
-    if ! cp "$sta_out" "$sta_dest"; then
+    if ! mv -f "$sta_out" "$sta_dest"; then
         set_error stage "failed to stage output for $sta_target"
         return 1
     fi
@@ -199,21 +199,23 @@ stage_commit() {
     sc_prop_new=${3:-}
     sc_new="$sc_module/system.new.$$"
     sc_old="$sc_module/system.old.$$"
-    if ! rm -rf "$sc_new" 2>/dev/null; then
-        set_error stage "cannot clean temporary module system directory"
+    if [ ! -d "$sc_stage_root/system" ]; then
+        set_error stage "staged system tree is missing"
         return 1
+    fi
+    if [ -e "$sc_new" ] || [ -L "$sc_new" ]; then
+        if ! rm -rf "$sc_new" 2>/dev/null; then
+            set_error stage "cannot clean temporary module system directory"
+            return 1
+        fi
     fi
     if [ -e "$sc_new" ] || [ -L "$sc_new" ]; then
         set_error stage "cannot clean temporary module system directory"
         return 1
     fi
-    mkdir -p "$sc_new" || {
-        set_error stage "cannot create temporary module system directory"
-        return 1
-    }
-    if ! cp -a "$sc_stage_root/system/." "$sc_new/"; then
+    if ! mv "$sc_stage_root/system" "$sc_new"; then
         rm -rf "$sc_new" 2>/dev/null || true
-        set_error stage "failed to copy staged outputs into module"
+        set_error stage "failed to move staged outputs into module"
         return 1
     fi
     if [ -e "$sc_old" ] || [ -L "$sc_old" ]; then

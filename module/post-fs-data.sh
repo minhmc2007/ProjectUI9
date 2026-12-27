@@ -8,8 +8,11 @@ relabel() {
     chcon "$2" "$1" 2>/dev/null || true
 }
 
+find "$MODDIR/system" -type f -exec chcon u:object_r:system_file:s0 {} + 2>/dev/null || true
+
 relabel "$MODDIR/system/bin/surfaceflinger" u:object_r:surfaceflinger_exec:s0
 relabel /system/bin/surfaceflinger u:object_r:surfaceflinger_exec:s0
+relabel /system/framework/services.jar u:object_r:system_file:s0
 for lib in libui.so libgui.so libandroid_runtime.so; do
     relabel "$MODDIR/system/lib64/$lib" u:object_r:system_lib_file:s0
     relabel "/system/lib64/$lib" u:object_r:system_lib_file:s0

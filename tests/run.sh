@@ -46,6 +46,7 @@ mkdir -p "$WORKSPACE/logs" "$WORKSPACE/plan"
 INSTALL_TRACE=""
 
 . "$ROOT/module/lib/common.sh"
+. "$ROOT/module/lib/workspace.sh"
 . "$ROOT/module/lib/device.sh"
 . "$ROOT/module/lib/manifest.sh"
 . "$ROOT/module/lib/apply.sh"
@@ -54,6 +55,7 @@ INSTALL_TRACE=""
 . "$ROOT/module/lib/stage.sh"
 . "$ROOT/module/lib/reuse.sh"
 . "$ROOT/module/lib/target.sh"
+. "$ROOT/module/lib/rebuild.sh"
 
 LOCK="$ROOT/toolchain.lock"
 CONTRACT=$(awk -F= '$1 == "contract" { sub(/^[^=]*=/, ""); print; exit }' "$LOCK")
@@ -720,6 +722,7 @@ decode_framework_install() {
 }
 decode_target() {
     TEST_DECODE_COUNT=$((TEST_DECODE_COUNT + 1))
+    TEST_DECODE_STOCK=$3
     mkdir -p "$4"
     return 0
 }
@@ -776,6 +779,7 @@ target_reset() {
     TEST_DECODE_COUNT=0
     TEST_REBUILD_COUNT=0
     TEST_APPLY_COUNT=0
+    TEST_DECODE_STOCK=""
     REUSE_LIVE_ROOT=""
     REUSE_CANDIDATE_RESULT=""
 }
@@ -861,6 +865,12 @@ for fb_case in missing symlink non-regular empty mismatch; do
         miss:*) ok "fallback $fb_case logs candidate miss" ;;
         *) bad "fallback $fb_case logs candidate miss" ;;
     esac
+    if [ ! -e "$WORKSPACE/targets/fixture-file/decoded" ] && \
+       [ ! -e "$WORKSPACE/targets/fixture-file/stock" ]; then
+        ok "fallback $fb_case prunes target build tree"
+    else
+        bad "fallback $fb_case leaves target build tree"
+    fi
     check "fallback $fb_case initializes stock view once" [ "$TEST_STOCK_INIT_COUNT" = 1 ]
     check "fallback $fb_case skips toolchain" [ "$TEST_TOOLCHAIN_COUNT" = 0 ]
     check "fallback $fb_case skips framework" [ "$TEST_FRAMEWORK_COUNT" = 0 ]
@@ -971,6 +981,13 @@ else
     bad "xml target processes through existing flow: $LAST_ERROR_REASON"
 fi
 check "xml target uses stock view" [ "$TEST_STOCK_INIT_COUNT" = 1 ]
+check "xml target decodes from resolved stock path directly" \
+    [ "$TEST_DECODE_STOCK" = "$TEST_STOCK_ROOT/system/etc/fixture.xml" ]
+if [ ! -e "$WORKSPACE/targets/fixture-target/stock" ]; then
+    ok "xml target avoids duplicating stock file"
+else
+    bad "xml target leaves duplicated stock file"
+fi
 check "xml target decodes and rebuilds" [ "$TEST_DECODE_COUNT:$TEST_REBUILD_COUNT" = "1:1" ]
 check "xml target skips toolchain and framework" [ "$TEST_TOOLCHAIN_COUNT:$TEST_FRAMEWORK_COUNT" = "0:0" ]
 check "xml target label is patched" [ "$(cat "$WORKSPACE/plan/stage/fixture-target.label" 2>/dev/null)" = "patched" ]
@@ -1264,10 +1281,15 @@ fi
 
 # Regression: failed system commit restores prior module tree.
 STAGE_SRC="$TMP/stage-regression-src"
+stage_make_src() {
+    rm -rf "$STAGE_SRC"
+    mkdir -p "$STAGE_SRC/system/bin"
+    printf 'new-system-bytes\n' > "$STAGE_SRC/system/bin/fixture"
+}
+stage_make_src
 STAGE_MOD="$TMP/stage-regression-module"
-rm -rf "$STAGE_SRC" "$STAGE_MOD"
-mkdir -p "$STAGE_SRC/system/bin" "$STAGE_MOD/system/bin"
-printf 'new-system-bytes\n' > "$STAGE_SRC/system/bin/fixture"
+rm -rf "$STAGE_MOD"
+mkdir -p "$STAGE_MOD/system/bin"
 printf 'prior-system-bytes\n' > "$STAGE_MOD/system/bin/fixture"
 printf 'description=old\n' > "$STAGE_MOD/module.prop"
 if (
@@ -1296,6 +1318,7 @@ else
 fi
 
 # Regression: failed module.prop replace rolls back the new system tree.
+stage_make_src
 STAGE_PROP_MOD="$TMP/stage-regression-prop-module"
 STAGE_PROP_NEW="$TMP/stage-regression-module.prop.new"
 rm -rf "$STAGE_PROP_MOD"
@@ -1332,6 +1355,7 @@ else
 fi
 
 # Regression: successful commit swaps system and module.prop together.
+stage_make_src
 STAGE_OK_MOD="$TMP/stage-regression-ok-module"
 STAGE_OK_PROP="$TMP/stage-regression-ok.prop.new"
 rm -rf "$STAGE_OK_MOD"
@@ -1353,6 +1377,53 @@ if find "$STAGE_OK_MOD" -maxdepth 1 \( -name 'system.new.*' -o -name 'system.old
 else
     ok "stage_commit prop success leaves no temp system trees"
 fi
+if [ ! -e "$STAGE_SRC/system" ]; then
+    ok "stage_commit moves staged system tree instead of copying"
+else
+    bad "stage_commit leaves staged system tree behind"
+fi
+
+# Signing moves the signed APK into place and removes the signer scratch dir.
+SIGN_TEST="$TMP/sign-move"
+rm -rf "$SIGN_TEST"
+mkdir -p "$SIGN_TEST/logs"
+saved_workspace=$WORKSPACE
+WORKSPACE="$SIGN_TEST"
+JAVA_CMD="$SIGN_TEST/fake-java"
+cat > "$JAVA_CMD" <<'EOF'
+#!/bin/sh
+out=""
+src=""
+prev=""
+for arg in "$@"; do
+    if [ "$prev" = "-o" ]; then out=$arg; fi
+    if [ "$prev" = "-a" ]; then src=$arg; fi
+    prev=$arg
+done
+mkdir -p "$out"
+cp "$src" "$out/unsigned-signed.apk"
+printf 'idsig\n' > "$out/unsigned-signed.apk.idsig"
+EOF
+chmod 755 "$JAVA_CMD"
+JAVA_OPTS_SIGNER=""
+SIGNER_JAR="$SIGN_TEST/signer.jar"
+KEYSTORE="$SIGN_TEST/testkey.jks"
+SIGN_KEY_ALIAS=projectui
+SIGN_KEY_PASS=projectui
+printf 'unsigned-apk-bytes\n' > "$SIGN_TEST/unsigned.apk"
+if sign_apk test-sign "$SIGN_TEST/unsigned.apk" "$SIGN_TEST/sign-out" "$SIGN_TEST/final.apk"; then
+    ok "sign_apk moves signed APK"
+else
+    bad "sign_apk moves signed APK: $LAST_ERROR_REASON"
+fi
+check "sign_apk output content preserved" \
+    [ "$(cat "$SIGN_TEST/final.apk" 2>/dev/null)" = "unsigned-apk-bytes" ]
+if [ ! -e "$SIGN_TEST/tmp/test-sign-signed" ]; then
+    ok "sign_apk removes signer scratch directory"
+else
+    bad "sign_apk leaves signer scratch directory"
+fi
+WORKSPACE=$saved_workspace
 
 # Regression: staged repair replaces a directory placed at the target path.
 printf 'live-reused-fixture\n' > "$TEST_LIVE_ROOT/system/bin/fixture"
@@ -1408,6 +1479,30 @@ if (
 else
     ok "target_build_output fails when patch list write fails"
 fi
+
+# Workspace selection prefers an explicit disk-backed base and cleans up.
+WS_BASE_TEST="$TMP/workspace-base"
+mkdir -p "$WS_BASE_TEST"
+ws_selected=$(PROJECTUI_WORKSPACE_BASE="$WS_BASE_TEST" workspace_base_select)
+check "workspace base honors explicit directory" [ "$ws_selected" = "$WS_BASE_TEST" ]
+saved_workspace=$WORKSPACE
+if workspace_init "$WS_BASE_TEST"; then
+    ok "workspace initializes under selected base"
+else
+    bad "workspace initializes under selected base: $LAST_ERROR_REASON"
+fi
+case "$WORKSPACE" in
+    "$WS_BASE_TEST"/projectui-*) ok "workspace created under selected base" ;;
+    *) bad "workspace created under selected base: $WORKSPACE" ;;
+esac
+ws_created=$WORKSPACE
+workspace_cleanup
+if [ ! -e "$ws_created" ]; then
+    ok "workspace cleanup removes created workspace"
+else
+    bad "workspace cleanup leaves created workspace"
+fi
+WORKSPACE=$saved_workspace
 
 # Repository data invariants.
 DER_HEX=$(od -An -tx1 -v "$ROOT/keys/testkey.der" | tr -d ' \n')

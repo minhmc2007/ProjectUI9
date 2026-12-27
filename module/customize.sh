@@ -132,11 +132,14 @@ run_install() {
         return 1
     fi
 
-    ws_base=${TMPDIR:-/data/local/tmp}
+    if ! ws_base=$(workspace_base_select); then
+        set_error workspace "no writable workspace base directory"
+        return 1
+    fi
     if ! workspace_check_free "$ws_base" "${PROJECTUI_MIN_FREE_MB:-2048}"; then
         return 1
     fi
-    if ! workspace_init; then
+    if ! workspace_init "$ws_base"; then
         return 1
     fi
 
@@ -166,11 +169,17 @@ run_install() {
         set_error finish "failed to update module.prop"
         return 1
     fi
+    # Rebuild tools and decoded inputs are no longer needed once staged files
+    # are verified; drop them before moving staging into the module tree.
+    rm -rf "$WORKSPACE/tools" "$WORKSPACE/framework" "$WORKSPACE/targets" \
+        "$WORKSPACE/tmp" 2>/dev/null || true
     if ! stage_commit "$WORKSPACE/staging" "$MODPATH" "$UMP_TMP"; then
         cleanup_module_prop_temp
         return 1
     fi
     UMP_TMP=""
+    # Installer toolchain and patch sources are not used at runtime.
+    rm -rf "$MODPATH/tools" "$MODPATH/patches" 2>/dev/null || true
     target_labels_emit
     return 0
 }

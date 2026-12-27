@@ -65,10 +65,11 @@ sign_apk() {
         return 1
     fi
     mkdir -p "$(dirname -- "$sa_final")"
-    cp "$sa_signed" "$sa_final" || {
-        set_error "$sa_stage" "failed to copy signed APK to $sa_final"
+    if ! mv -f "$sa_signed" "$sa_final"; then
+        set_error "$sa_stage" "failed to move signed APK to $sa_final"
         return 1
-    }
+    fi
+    rm -rf "$sa_dir" 2>/dev/null || true
     return 0
 }
 
@@ -269,6 +270,8 @@ rebuild_apk() {
             set_error "$ra_stage" "resource rebuild failed: $LAST_ERROR_REASON" "${LAST_ERROR_COMMAND:-}" "${LAST_ERROR_EXIT:-}" "${LAST_ERROR_OUTPUT_FILE:-}"
             return 1
         fi
+        # Only resources.apk is needed from here on.
+        rm -rf "$ra_tree" "$ra_pub_fw" "$ra_tmp/res-sanitize" 2>/dev/null || true
         set -- "$@" --overlay "$ra_tmp/resources.apk"
     fi
     while IFS= read -r ra_smali; do
@@ -286,6 +289,8 @@ rebuild_apk() {
         set_error "$ra_stage" "repack failed: $LAST_ERROR_REASON" "${LAST_ERROR_COMMAND:-}" "${LAST_ERROR_EXIT:-}" "${LAST_ERROR_OUTPUT_FILE:-}"
         return 1
     fi
+    rm -f "$ra_tmp/resources.apk"
+    rm -rf "$ra_tmp/dex"
     if ! sign_apk "$ra_stage-sign" "$ra_tmp/unsigned.apk" "$ra_tmp" "$ra_out"; then
         return 1
     fi

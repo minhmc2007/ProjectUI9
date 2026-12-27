@@ -154,9 +154,7 @@ target_build_from_stock() {
     tbf_path=$6
     tbf_work=$7
     tbf_out=$8
-    tbf_base=$(basename -- "$tbf_path")
-    tbf_stock="$tbf_work/stock/$tbf_base"
-    mkdir -p "$tbf_work/stock" "$tbf_work/decoded" "$tbf_work/out" || {
+    mkdir -p "$tbf_work/decoded" "$tbf_work/out" || {
         set_error "$tbf_id" "cannot create target workspace"
         return 1
     }
@@ -166,7 +164,12 @@ target_build_from_stock() {
         pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
         return 1
     fi
-    if ! stock_copy "$tbf_path" "$tbf_stock"; then
+    # Read the genuine stock file directly from the read-only stock view
+    # instead of copying it into the workspace; this saves a full APK-sized
+    # duplicate for every target.
+    tbf_stock=$(stock_resolve "$tbf_path") || tbf_stock=""
+    if [ -z "$tbf_stock" ] || [ ! -f "$tbf_stock" ]; then
+        set_error stock "stock file not found: $tbf_path"
         LAST_ERROR_REASON="$tbf_id: $LAST_ERROR_REASON"
         pu_log "ERROR [$LAST_ERROR_STAGE]: $LAST_ERROR_REASON"
         return 1
@@ -205,6 +208,7 @@ target_build_from_stock() {
         "$tbf_kind" "$tbf_path" "$tbf_out"; then
         return 1
     fi
+    rm -rf "$tbf_work/decoded" "$tbf_work/stock" 2>/dev/null || true
     rm -f "$WORKSPACE/plan/stage/$tbf_id.reused"
     target_label_for_kind "$tbf_kind" > "$WORKSPACE/plan/stage/$tbf_id.label" || return 1
     pu_log "target: PASS $tbf_id ($tbf_kind)"
@@ -221,7 +225,7 @@ target_process() {
     tp_work="$WORKSPACE/targets/$tp_id"
     tp_base=$(basename -- "$tp_path")
     tp_out="$tp_work/out/$tp_base"
-    mkdir -p "$tp_work/stock" "$tp_work/decoded" "$tp_work/out" || {
+    mkdir -p "$tp_work/decoded" "$tp_work/out" || {
         set_error "target-$tp_id" "cannot create target workspace"
         return 1
     }
@@ -236,6 +240,7 @@ target_process() {
             fi
             printf 'up-to-date\n' > "$WORKSPACE/plan/stage/$tp_id.label" || return 1
             printf '%s\n' "$tp_expected" > "$WORKSPACE/plan/stage/$tp_id.reused" || return 1
+            rm -rf "$tp_work/decoded" 2>/dev/null || true
             pu_log "target: PASS $tp_id ($tp_kind) up-to-date"
             printf '%s\n' "$tp_id" >> "$WORKSPACE/plan/stage/order" || return 1
             return 0
