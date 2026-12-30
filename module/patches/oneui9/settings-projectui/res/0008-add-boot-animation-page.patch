@@ -1,0 +1,46 @@
+--- /dev/null
++++ b/res/layout/projectui_boot_animation.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="16.0dip"
++  xmlns:android="http://schemas.android.com/apk/res/android">
++    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dip" android:layout_weight="1.0" android:gravity="center">
++        <FrameLayout android:id="@+id/projectui_preview_main" android:layout_width="0.0dip" android:layout_height="match_parent" android:layout_weight="1.0" android:layout_marginEnd="8.0dip">
++            <ImageView android:id="@+id/projectui_preview_main_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@string/projectui_boot_animation_title" />
++            <VideoView android:id="@+id/projectui_preview_main_video" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
++        </FrameLayout>
++        <FrameLayout android:id="@+id/projectui_preview_loop" android:layout_width="0.0dip" android:layout_height="match_parent" android:layout_weight="1.0" android:layout_marginStart="8.0dip">
++            <ImageView android:id="@+id/projectui_preview_loop_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@string/projectui_boot_animation_title" />
++            <VideoView android:id="@+id/projectui_preview_loop_video" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
++        </FrameLayout>
++    </LinearLayout>
++    <TextView android:id="@+id/projectui_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="8.0dip" android:paddingBottom="8.0dip" android:textAppearance="?android:attr/textAppearanceSmall" />
++    <LinearLayout android:id="@+id/projectui_action_row" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="8.0dip">
++        <LinearLayout android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center">
++            <com.samsung.android.settings.widget.SecRoundButtonView android:id="@+id/projectui_choose_main" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/projectui_boot_animation_choose_main" style="@style/ColorRoundButtonStyle" />
++            <com.samsung.android.settings.widget.SecRoundButtonView android:id="@+id/projectui_choose_loop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="16.0dip" android:text="@string/projectui_boot_animation_choose_loop" style="@style/ColorRoundButtonStyle" />
++        </LinearLayout>
++        <com.samsung.android.settings.widget.SecRoundButtonView android:id="@+id/projectui_restore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f152584" android:visibility="gone" style="@style/RoundButtonStyle" />
++    </LinearLayout>
++</LinearLayout>
+--- /dev/null
++++ b/res/values/projectui_boot_animation_labels.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="projectui_boot_animation_choose_main">Choose opening</string>
++    <string name="projectui_boot_animation_choose_loop">Choose loop</string>
++    <string name="projectui_boot_animation_toast">Will be apply in the next boot</string>
++    <string name="projectui_boot_animation_fps_title">Frame rate</string>
++    <string name="projectui_boot_animation_fps_hint">Enter frames per second (1-120)</string>
++    <string name="projectui_boot_animation_fps_default">30</string>
++    <string name="projectui_boot_animation_convert">Convert</string>
++    <string name="projectui_boot_animation_loading">Loading...</string>
++    <string name="projectui_boot_animation_processing">Processing...</string>
++    <string name="projectui_boot_animation_preview_unavailable">Preview unavailable</string>
++    <string name="projectui_boot_animation_error_unsupported">Unsupported or unreadable file</string>
++    <string name="projectui_boot_animation_error_fps">Enter a whole number from 1 to 120</string>
++    <string name="projectui_boot_animation_error_convert">Could not create bootanimation</string>
++    <string name="projectui_boot_animation_error_restore">Could not restore bootanimation</string>
++    <string name="projectui_boot_animation_error_watcher">Boot animation service unavailable</string>
++</resources>

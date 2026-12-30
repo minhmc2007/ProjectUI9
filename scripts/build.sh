@@ -60,6 +60,12 @@ done
 [ -f "$tc/jre_untag.so" ] || die "missing build/toolchain/jre_untag.so (run make tools)"
 [ -f "$ROOT/keys/testkey.jks" ] || die "missing keys/testkey.jks"
 [ -f "$ROOT/keys/testkey.der" ] || die "missing keys/testkey.der"
+for native_bin in openqmg ffmpeg ffprobe; do
+    if [ ! -f "$ROOT/build/native/bin/$native_bin" ] || [ ! -s "$ROOT/build/native/bin/$native_bin" ]; then
+        die "missing build/native/bin/$native_bin (run make native)"
+    fi
+    [ -x "$ROOT/build/native/bin/$native_bin" ] || die "build/native/bin/$native_bin is not executable"
+done
 
 actual=$(sha256_file "$tc/jre.tar.xz")
 [ "$actual" = "$JRE_SHA" ] || die "jre.tar.xz checksum mismatch: expected $JRE_SHA, got $actual"
@@ -79,7 +85,7 @@ SIG_PATCH="$ROOT/module/patches/oneui9/framework-signature/0001-allow-custom-pla
 grep -q "$DER_HEX" "$SIG_PATCH" || die "framework signature patch does not embed keys/testkey.der"
 
 rm -rf "$stage"
-mkdir -p "$stage/lib" "$stage/patches" "$stage/tools"
+mkdir -p "$stage/lib" "$stage/patches" "$stage/tools" "$stage/runtime/bin" "$stage/runtime/lib"
 
 # Skip module/module.prop.in and generate module.prop.
 sed -e "s/@PROJECT_VERSION@/$VERSION/g" -e "s/@VERSION_CODE@/$VERSION_CODE/g" \
@@ -94,8 +100,13 @@ grep -q "^version=$VERSION$" "$stage/module.prop" || die "module.prop version ge
 
 cp "$ROOT/module/customize.sh" "$stage/customize.sh"
 cp "$ROOT/module/post-fs-data.sh" "$stage/post-fs-data.sh"
+cp "$ROOT/module/service.sh" "$stage/service.sh"
 cp "$ROOT/module/lib/"*.sh "$stage/lib/"
+cp "$ROOT/module/runtime/lib/"*.sh "$stage/runtime/lib/"
 cp -R "$ROOT/module/patches/." "$stage/patches/"
+cp "$ROOT/build/native/bin/openqmg" "$stage/runtime/bin/openqmg"
+cp "$ROOT/build/native/bin/ffmpeg" "$stage/runtime/bin/ffmpeg"
+cp "$ROOT/build/native/bin/ffprobe" "$stage/runtime/bin/ffprobe"
 
 cp "$tc/jre.tar.xz" "$stage/tools/jre.tar.xz"
 cp "$tc/apktool.jar" "$stage/tools/apktool.jar"
@@ -122,8 +133,61 @@ for jar in $(find "$stage" -type f -name '*.jar' -printf '%P\n' | LC_ALL=C sort)
         *) die "staged module contains disallowed jar: $jar" ;;
     esac
 done
+if find "$stage" -type f -name '*.qmg' | grep -q .; then
+    die "staged module contains generated qmg payload"
+fi
 
-chmod 755 "$stage/customize.sh" "$stage/post-fs-data.sh" "$stage/lib/"*.sh
+# Existing liveblur file targets are legitimate manifest-declared binaries.
+legacy_bin_rel=""
+legacy_sources=$(awk '
+    BEGIN { kind = ""; source = "" }
+    /^\[/ {
+        if (kind == "file" && source != "") print source
+        kind = ""; source = ""
+        next
+    }
+    /^kind=/ { sub(/^kind=/, ""); gsub(/\r$/, ""); kind = $0 }
+    /^source=/ { sub(/^source=/, ""); gsub(/\r$/, ""); source = $0 }
+    END { if (kind == "file" && source != "") print source }
+' "$ROOT/module/patches/oneui9/manifest.conf")
+for legacy_src in $legacy_sources; do
+    case "$legacy_src" in
+        liveblur/*) legacy_bin_rel="$legacy_bin_rel patches/oneui9/$legacy_src" ;;
+        *) die "manifest file target source outside liveblur allowlist: $legacy_src" ;;
+    esac
+done
+
+for runtime_name in $(find "$stage/runtime/bin" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort); do
+    case "$runtime_name" in
+        openqmg|ffmpeg|ffprobe) ;;
+        *) die "unexpected runtime/bin payload: $runtime_name" ;;
+    esac
+done
+
+elf_scan="$ROOT/build/elf-scan.txt"
+find "$stage" -type f -print | LC_ALL=C sort > "$elf_scan"
+while IFS= read -r elf_file; do
+    elf_magic=$(head -c 4 "$elf_file" 2>/dev/null | od -An -tx1 | tr -d ' \n')
+    [ "$elf_magic" = "7f454c46" ] || continue
+    elf_rel=${elf_file#"$stage/"}
+    case "$elf_rel" in
+        runtime/bin/openqmg|runtime/bin/ffmpeg|runtime/bin/ffprobe|tools/aapt2|tools/jre_untag.so)
+            continue
+            ;;
+    esac
+    elf_allowed=0
+    for legacy_rel in $legacy_bin_rel; do
+        if [ "$elf_rel" = "$legacy_rel" ]; then
+            elf_allowed=1
+            break
+        fi
+    done
+    [ "$elf_allowed" = 1 ] || die "staged module contains unlisted ELF/binary payload: $elf_rel"
+done < "$elf_scan"
+rm -f "$elf_scan"
+
+chmod 755 "$stage/customize.sh" "$stage/post-fs-data.sh" "$stage/service.sh" \
+    "$stage/runtime/bin/"* "$stage/runtime/lib/"*.sh
 find "$stage/lib" -type f -exec chmod 644 {} +
 find "$stage/patches" -type f -exec chmod 644 {} +
 find "$stage/tools" -type f -exec chmod 644 {} +
@@ -147,6 +211,20 @@ listing=$(unzip -Z1 "$ZIP")
 printf '%s\n' "$listing" | grep -qx 'module.prop' || die "zip missing module.prop"
 printf '%s\n' "$listing" | grep -qx 'system.prop' || die "zip missing system.prop"
 printf '%s\n' "$listing" | grep -qx 'customize.sh' || die "zip missing customize.sh"
+printf '%s\n' "$listing" | grep -qx 'service.sh' || die "zip missing service.sh"
+for req in runtime/bin/openqmg runtime/bin/ffmpeg runtime/bin/ffprobe \
+    runtime/lib/bootanim-worker.sh lib/bootanim.sh service.sh post-fs-data.sh; do
+    printf '%s\n' "$listing" | grep -qx "$req" || die "zip missing $req"
+done
+for zip_runtime in $(printf '%s\n' "$listing" | grep '^runtime/bin/' || true); do
+    case "$zip_runtime" in
+        runtime/bin/openqmg|runtime/bin/ffmpeg|runtime/bin/ffprobe) ;;
+        *) die "zip contains unlisted runtime/bin payload: $zip_runtime" ;;
+    esac
+done
+if printf '%s\n' "$listing" | grep -q '\.qmg$'; then
+    die "zip contains generated qmg payload"
+fi
 if printf '%s\n' "$listing" | grep -q '^system/'; then
     die "zip must not contain system/"
 fi

@@ -1,0 +1,150 @@
+#!/bin/sh
+# Offline OpenQMG shim for shell tests. Fixture QMGs are text headers:
+# QMG15 version=15 width=1080 height=2340 frames=36 fps=0 flags=0
+set -u
+orig="$*"
+log() {
+    [ -z "${BOOTANIM_SHIM_LOG:-}" ] || printf 'openqmg %s\n' "$*" >> "$BOOTANIM_SHIM_LOG"
+}
+fail_if() {
+    [ "${BOOTANIM_SHIM_FAIL:-}" = "$1" ] && exit 1
+    return 0
+}
+mode=encode
+preview_size=""
+width=""
+height=""
+fps=""
+image=0
+fit=0
+qver=15
+pos1=""
+pos2=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --info)
+            mode=info
+            shift
+            pos1=${1:-}
+            [ $# -gt 0 ] && shift
+            ;;
+        --preview)
+            mode=preview
+            preview_size=${2:-}
+            shift 2
+            ;;
+        --image)
+            image=1
+            shift
+            ;;
+        --fit)
+            fit=1
+            shift
+            ;;
+        --width)
+            width=${2:-}
+            shift 2
+            ;;
+        --height)
+            height=${2:-}
+            shift 2
+            ;;
+        --fps)
+            fps=${2:-}
+            shift 2
+            ;;
+        --qmg-version)
+            qver=${2:-}
+            shift 2
+            ;;
+        --help|-h)
+            printf 'openqmg fake shim\n'
+            exit 0
+            ;;
+        -*)
+            printf 'openqmg: unknown option %s\n' "$1" >&2
+            exit 2
+            ;;
+        *)
+            if [ -z "$pos1" ]; then
+                pos1=$1
+            elif [ -z "$pos2" ]; then
+                pos2=$1
+            fi
+            shift
+            ;;
+    esac
+done
+log "$orig"
+[ -n "$pos1" ] && [ -f "$pos1" ] && [ ! -L "$pos1" ] || exit 1
+header=""
+hv=""; hw=""; hh=""; hf=""; hfps=""; hflags=""
+if [ "$mode" != "encode" ]; then
+    header=$(sed -n '1p' "$pos1" 2>/dev/null)
+    case "$header" in
+        QMG*) ;;
+        *) exit 1 ;;
+    esac
+    for tok in $header; do
+        case "$tok" in
+            version=*) hv=${tok#*=} ;;
+            width=*) hw=${tok#*=} ;;
+            height=*) hh=${tok#*=} ;;
+            frames=*) hf=${tok#*=} ;;
+            fps=*) hfps=${tok#*=} ;;
+            flags=*) hflags=${tok#*=} ;;
+        esac
+    done
+    case "$hv" in ''|*[!0-9]*) exit 1 ;; esac
+    [ "$hv" = "15" ] || exit 1
+    case "$hw$hh$hf$hfps" in *[!0-9]*|'') exit 1 ;; esac
+    [ "$((hw % 4))" -eq 0 ] && [ "$((hh % 4))" -eq 0 ] || exit 1
+    [ "$hf" -ge 1 ] || exit 1
+fi
+if [ "$mode" = "info" ]; then
+    fail_if info
+    printf 'version: %s\nwidth: %s\nheight: %s\nframes: %s\nfps: %s\nflags: %s\n' \
+        "$hv" "$hw" "$hh" "$hf" "$hfps" "${hflags:-0x0000}"
+    exit 0
+fi
+if [ "$mode" = "preview" ]; then
+    fail_if preview
+    [ -n "$pos2" ] || exit 1
+    pw=${preview_size%x*}
+    ph=${preview_size#*x}
+    case "$pw$ph" in ''|*[!0-9]*) exit 1 ;; esac
+    [ "$pw" -ge 2 ] && [ "$ph" -ge 2 ] || exit 1
+    printf 'FAKEPREVIEW %sx%s frames=%s fps=%s\n' "$pw" "$ph" "$hf" "$hfps" > "$pos2" || exit 1
+    exit 0
+fi
+# encode
+[ -n "$pos2" ] || exit 1
+fail_if encode
+case "$pos2" in
+    *loop.qmg) fail_if encode-loop ;;
+esac
+if [ "${BOOTANIM_SHIM_BUMP_DIR:-}" != "" ] && [ ! -e "$BOOTANIM_SHIM_BUMP_DIR/.bumped" ]; then
+    : > "$BOOTANIM_SHIM_BUMP_DIR/.bumped" 2>/dev/null || true
+    printf 'id=%s\ncommand=status\n' "${BOOTANIM_SHIM_BUMP_ID:-99}" \
+        > "$BOOTANIM_SHIM_BUMP_DIR/request" 2>/dev/null || true
+fi
+case "${width}${height}" in *[!0-9]*|'') width=${width:-1080}; height=${height:-2340} ;; esac
+[ -n "$width" ] || width=1080
+[ -n "$height" ] || height=2340
+if [ "$image" = 1 ]; then
+    frames=1
+    fps=1
+else
+    frames=${BOOTANIM_SHIM_FRAMES:-2}
+    fps=${fps:-30}
+fi
+case "$qver$width$height$frames$fps" in *[!0-9]*|'') exit 1 ;; esac
+[ "$qver" = 15 ] || exit 1
+[ "$((width % 4))" -eq 0 ] && [ "$((height % 4))" -eq 0 ] || exit 1
+if [ "${BOOTANIM_SHIM_CORRUPT:-}" = 1 ]; then
+    printf 'BROKEN\n' > "$pos2" || exit 1
+else
+    printf 'QMG%s version=%s width=%s height=%s frames=%s fps=%s flags=0\n' \
+        "$qver" "$qver" "$width" "$height" "$frames" "$fps" > "$pos2" || exit 1
+fi
+exit 0

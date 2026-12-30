@@ -1530,5 +1530,6 @@ else
     bad "repository manifests pass lint"
 fi
 
+. "$ROOT/tests/fixtures/bootanim/tests.sh"
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

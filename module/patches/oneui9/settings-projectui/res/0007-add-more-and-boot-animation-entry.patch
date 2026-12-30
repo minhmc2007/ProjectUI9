@@ -1,0 +1,24 @@
+--- a/res/xml/projectui_settings.xml
++++ b/res/xml/projectui_settings.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <PreferenceScreen android:title="@string/settings_button" android:key="projectui_settings_screen"
+   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
+     <Preference android:icon="@drawable/sec_ic_settings_homescreen" android:title="@string/APKTOOL_DUMMYVAL_0x7f1515e1" android:key="projectui_home_screen" android:fragment="com.samsung.android.settings.projectui.ProjectUiHomeScreenFragment" />
++    <Preference android:icon="@drawable/sec_ic_settings_advanced_feature" android:title="@string/APKTOOL_DUMMYVAL_0x7f152c5f" android:key="projectui_more" android:fragment="com.samsung.android.settings.projectui.ProjectUiMoreFragment" />
+ </PreferenceScreen>
+--- /dev/null
++++ b/res/xml/projectui_more.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f152c5f" android:key="projectui_more_screen"
++  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
++    <Preference android:title="@string/projectui_boot_animation_title" android:key="projectui_boot_animation" android:fragment="com.samsung.android.settings.projectui.ProjectUiBootAnimationFragment" />
++</PreferenceScreen>
+--- /dev/null
++++ b/res/values/projectui_boot_animation_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="projectui_boot_animation_title">Custom bootanimation</string>
++</resources>

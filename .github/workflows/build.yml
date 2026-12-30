@@ -49,6 +49,20 @@ jobs:
       - name: Build toolchain
         run: make tools
 
+      - name: Set up Android NDK r30
+        run: |
+          set -eu
+          ndk_zip="$RUNNER_TEMP/android-ndk-r30-linux.zip"
+          curl -fsSL --retry 3 -o "$ndk_zip" \
+            "https://dl.google.com/android/repository/android-ndk-r30-linux.zip"
+          unzip -q "$ndk_zip" -d "$RUNNER_TEMP"
+          ndk_dir=$(find "$RUNNER_TEMP" -maxdepth 1 -type d -name 'android-ndk-r30*' | head -n 1)
+          test -n "$ndk_dir"
+          echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
+
+      - name: Build native runtime binaries
+        run: make native
+
       - name: Build module
         run: |
           make build

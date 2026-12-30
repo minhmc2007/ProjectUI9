@@ -32,6 +32,23 @@ fi
 . "$MODPATH/lib/reuse.sh"
 # shellcheck disable=SC1091
 . "$MODPATH/lib/target.sh"
+# shellcheck disable=SC1091
+. "$MODPATH/lib/bootanim.sh"
+
+# Boot animation helpers resolve paths for the module being installed.
+BOOTANIM_MODULE_DIR=$MODPATH
+BOOTANIM_RUNTIME_DIR=$MODPATH/runtime
+BOOTANIM_BIN_DIR=$MODPATH/runtime/bin
+BOOTANIM_STATE_DIR=$MODPATH/runtime/state
+BOOTANIM_STOCK_DIR=$MODPATH/runtime/stock
+BOOTANIM_MEDIA_DIR=$MODPATH/system/media
+BOOTANIM_PAIR_META=$BOOTANIM_STATE_DIR/pair.meta
+BOOTANIM_LAST_ID_FILE=$BOOTANIM_STATE_DIR/last_id
+BOOTANIM_MAIN_FILE=$BOOTANIM_MEDIA_DIR/bootsamsung.qmg
+BOOTANIM_LOOP_FILE=$BOOTANIM_MEDIA_DIR/bootsamsungloop.qmg
+BOOTANIM_PREV_MODULE_DIR=${PROJECTUI_INSTALLED_MODULE_DIR:-/data/adb/modules/projectui}
+# shellcheck disable=SC1091
+. "$MODPATH/lib/bootanim.sh"
 
 PROJECTUI_VERSION=$(awk -F= '$1 == "version" { sub(/^[^=]*=/, ""); print; exit }' "$MODPATH/module.prop" 2>/dev/null)
 [ -n "$PROJECTUI_VERSION" ] || PROJECTUI_VERSION=unknown
@@ -165,6 +182,15 @@ run_install() {
     if ! stage_verify_reused "$WORKSPACE/staging"; then
         return 1
     fi
+    for ba_bin in openqmg ffmpeg ffprobe; do
+        if [ -f "$BOOTANIM_BIN_DIR/$ba_bin" ]; then
+            chmod 755 "$BOOTANIM_BIN_DIR/$ba_bin" 2>/dev/null || true
+        fi
+    done
+    if ! bootanim_install_prepare "$MODPATH" "$BOOTANIM_PREV_MODULE_DIR" \
+        "$WORKSPACE/bootanim-preserve"; then
+        pu_log "bootanim: preservation prepare failed; previous pair not preserved"
+    fi
     if ! update_module_prop_prepare; then
         set_error finish "failed to update module.prop"
         return 1
@@ -178,6 +204,9 @@ run_install() {
         return 1
     fi
     UMP_TMP=""
+    if ! bootanim_install_commit "$MODPATH" "$WORKSPACE/bootanim-preserve"; then
+        pu_log "bootanim: restore of preserved pair failed; module keeps stock boot"
+    fi
     # Installer toolchain and patch sources are not used at runtime.
     rm -rf "$MODPATH/tools" "$MODPATH/patches" 2>/dev/null || true
     target_labels_emit

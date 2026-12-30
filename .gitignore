@@ -3,3 +3,7 @@ build/
 .opencode/
 .specify/
 specs/
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db

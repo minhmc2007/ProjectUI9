@@ -6,7 +6,7 @@ PROJECT_VERSION := $(PROJECT_VERSION_MAJOR).$(PROJECT_VERSION_MINOR)
 
 export PROJECT_VERSION
 
-.PHONY: all build tools test lint validate fingerprints clean
+.PHONY: all build tools native test lint validate fingerprints clean
 
 all: build
 
@@ -15,6 +15,9 @@ build:
 
 tools:
 	./scripts/toolchain.sh
+
+native:
+	./scripts/native.sh
 
 test:
 	./tests/run.sh

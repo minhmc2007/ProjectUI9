@@ -27,8 +27,16 @@ assemble_smali_dir() {
     asd_dir=$2
     asd_out=$3
     rm -f "$asd_out"
-    run_tool "$asd_stage" "$JAVA_CMD" $JAVA_OPTS_SMALI -cp "$SMALI_JAR" \
-        com.android.tools.smali.smali.Main a -a 34 -j 2 -o "$asd_out" "$asd_dir"
+    if ! run_tool "$asd_stage" "$JAVA_CMD" $JAVA_OPTS_SMALI -cp "$SMALI_JAR" \
+        com.android.tools.smali.smali.Main a -a 34 -j 2 -o "$asd_out" "$asd_dir"; then
+        return 1
+    fi
+    # smali 3.0.10 can exit 0 without writing a dex after parse/assemble errors.
+    if [ ! -s "$asd_out" ]; then
+        set_error "$asd_stage" "smali assembly produced no output"
+        return 1
+    fi
+    return 0
 }
 
 sign_apk() {

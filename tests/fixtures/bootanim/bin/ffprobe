@@ -1,0 +1,19 @@
+#!/bin/sh
+# Offline ffprobe shim. Fixture media are text files:
+# FAKEIMAGE <width> <height> / FAKEVIDEO <width> <height>
+set -u
+[ -z "${BOOTANIM_SHIM_LOG:-}" ] || printf 'ffprobe %s\n' "$*" >> "$BOOTANIM_SHIM_LOG"
+[ "${BOOTANIM_SHIM_FAIL:-}" != "probe" ] || exit 1
+input=""
+for arg in "$@"; do
+    input=$arg
+done
+[ -n "$input" ] && [ -f "$input" ] && [ ! -L "$input" ] || exit 1
+line=$(sed -n '1p' "$input" 2>/dev/null)
+set -- $line
+[ "${1:-}" = "FAKEIMAGE" ] || [ "${1:-}" = "FAKEVIDEO" ] || exit 1
+w=${2:-}
+h=${3:-}
+case "$w$h" in ''|*[!0-9]*) exit 1 ;; esac
+[ "$w" -gt 0 ] && [ "$h" -gt 0 ] || exit 1
+printf '%s\n%s\n' "$w" "$h"

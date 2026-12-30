@@ -1,0 +1,6 @@
+#!/bin/sh
+# Offline ffmpeg shim; conversion and preview calls use the openqmg shim.
+set -u
+[ -z "${BOOTANIM_SHIM_LOG:-}" ] || printf 'ffmpeg %s\n' "$*" >> "$BOOTANIM_SHIM_LOG"
+[ "${BOOTANIM_SHIM_FAIL:-}" != "ffmpeg" ] || exit 1
+exit 0
